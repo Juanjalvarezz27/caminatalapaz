@@ -30,13 +30,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const registration = await prisma.registration.findFirst({
+    const registration = await prisma.registration.findUnique({
       where: {
         documentId: parsed.data.documentId,
-        code: parsed.data.code,
       },
       select: {
-        code: true,
         fullName: true,
         category: true,
         status: true,
@@ -51,14 +49,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "No encontramos una inscripción que coincida con esa cédula y código.",
+            "No encontramos una inscripción registrada con esa cédula o pasaporte.",
         },
         { status: 404 },
       );
     }
 
     return NextResponse.json({
-      code: registration.code,
       fullName: registration.fullName,
       category: registration.category,
       status: registration.status,

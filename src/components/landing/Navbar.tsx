@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { InscribirmeTrigger } from "@/components/registration/InscribirmeTrigger";
 import { EVENT_CONFIG } from "@/config/event";
 
 const NAV_LINKS = [
@@ -51,12 +52,9 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/inscripcion"
-            className="hidden rounded-full bg-[#F26A1B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#F26A1B]/30 transition-transform hover:bg-[#dc5b11] active:scale-95 md:inline-flex"
-          >
+          <InscribirmeTrigger className="hidden rounded-full bg-[#F26A1B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#F26A1B]/30 transition-transform hover:bg-[#dc5b11] active:scale-95 md:inline-flex">
             Inscribirme
-          </Link>
+          </InscribirmeTrigger>
 
           <button
             type="button"
@@ -103,13 +101,12 @@ export function Navbar() {
                 {link.label}
               </a>
             ))}
-            <Link
-              href="/inscripcion"
-              onClick={() => setMenuOpen(false)}
+            <InscribirmeTrigger
+              onBeforeOpen={() => setMenuOpen(false)}
               className="mt-2 flex items-center justify-center rounded-full bg-[#F26A1B] px-5 py-3 text-sm font-semibold text-white shadow-sm"
             >
               Inscribirme ahora
-            </Link>
+            </InscribirmeTrigger>
           </nav>
         </div>
       )}

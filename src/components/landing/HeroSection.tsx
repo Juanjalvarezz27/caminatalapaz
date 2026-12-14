@@ -1,18 +1,18 @@
 import Image from "next/image";
-import Link from "next/link";
+import { InscribirmeTrigger } from "@/components/registration/InscribirmeTrigger";
 import { EVENT_CONFIG } from "@/config/event";
 import { Countdown } from "./Countdown";
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#1f3a8a_0%,_#14235C_52%,_#0b153a_100%)] pb-16 pt-12 text-white sm:pb-24 sm:pt-20">
-      {/* Atmósfera y cintas de velocidad curvas inspiradas en el logo */}
+    <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#1f3a8a_0%,_#14235C_52%,_#0b153a_100%)] pb-12 pt-10 text-white sm:pb-16 sm:pt-14">
+      {/* Relieve topográfico andino y cintas de velocidad inspiradas en el logo */}
       <div
         className="pointer-events-none absolute inset-0 overflow-hidden"
         aria-hidden="true"
       >
         <div
-          className="absolute inset-0 opacity-[0.05]"
+          className="absolute inset-0 opacity-[0.045]"
           style={{
             backgroundImage:
               "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
@@ -39,6 +39,34 @@ export function HeroSection() {
               <stop offset="100%" stopColor="#F5A623" stopOpacity="0.1" />
             </linearGradient>
           </defs>
+
+          {/* Silueta sutil de montañas andinas trujillanas */}
+          <path
+            d="M0 720 L0 560 L190 480 L380 545 L620 420 L860 520 L1110 390 L1320 475 L1440 430 L1440 720 Z"
+            fill="#08102e"
+            fillOpacity="0.45"
+          />
+          <path
+            d="M0 720 L0 615 L260 555 L480 610 L740 505 L990 585 L1240 495 L1440 555 L1440 720 Z"
+            fill="#060c24"
+            fillOpacity="0.55"
+          />
+
+          {/* Curvas topográficas sutiles */}
+          <path
+            d="M-60 440 Q 320 350, 720 415 T 1500 320"
+            stroke="#1FB5D6"
+            strokeOpacity="0.12"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M-60 490 Q 340 395, 740 460 T 1500 370"
+            stroke="#1FB5D6"
+            strokeOpacity="0.09"
+            strokeWidth="1.5"
+          />
+
+          {/* Cintas de velocidad */}
           <path
             d="M-120 620 C 320 560, 680 310, 1520 80"
             stroke="url(#ribbon-turquoise)"
@@ -76,12 +104,9 @@ export function HeroSection() {
             </div>
 
             <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Link
-                href="/inscripcion"
-                className="inline-flex items-center justify-center rounded-full bg-[#F26A1B] px-7 py-3.5 text-base font-bold text-white shadow-lg shadow-[#F26A1B]/35 transition-transform hover:bg-[#dc5b11] active:scale-95"
-              >
+              <InscribirmeTrigger className="inline-flex items-center justify-center rounded-full bg-[#F26A1B] px-7 py-3.5 text-base font-bold text-white shadow-lg shadow-[#F26A1B]/35 transition-transform hover:bg-[#dc5b11] active:scale-95">
                 Inscribirme
-              </Link>
+              </InscribirmeTrigger>
               <a
                 href="#ruta"
                 className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-base font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20 active:scale-95"

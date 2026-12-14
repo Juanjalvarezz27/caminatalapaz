@@ -14,6 +14,11 @@ export const BLOOD_TYPES = [
   "No sé",
 ] as const;
 
+const LETTERS_ONLY_REGEX = /^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s.'-]+$/;
+const DOCUMENT_REGEX = /^[A-Z0-9]{5,20}$/;
+const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
+const DIGITS_ONLY_REGEX = /^[0-9]{4,20}$/;
+
 export const registrationPayloadSchema = z
   .object({
     // Campo honeypot oculto para descartar bots.
@@ -22,13 +27,17 @@ export const registrationPayloadSchema = z
       .string()
       .trim()
       .min(3, "Ingresa tus nombres y apellidos completos.")
-      .max(120, "El nombre es demasiado largo."),
+      .max(120, "El nombre es demasiado largo.")
+      .regex(LETTERS_ONLY_REGEX, "El nombre solo puede contener letras y espacios."),
     documentId: z
       .string()
       .trim()
       .min(5, "Ingresa una cédula o pasaporte válido.")
       .max(24, "El documento es demasiado largo.")
-      .transform(normalizeDocumentId),
+      .transform(normalizeDocumentId)
+      .refine((v) => DOCUMENT_REGEX.test(v) && /\d{5,}/.test(v), {
+        message: "La cédula o pasaporte debe contener solo letras/números válidos (mín. 5 dígitos).",
+      }),
     birthDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Selecciona una fecha de nacimiento válida."),
@@ -38,34 +47,39 @@ export const registrationPayloadSchema = z
     phone: z
       .string()
       .trim()
-      .min(7, "Ingresa un teléfono WhatsApp válido.")
-      .max(25, "El teléfono es demasiado largo."),
+      .regex(PHONE_REGEX, "El teléfono WhatsApp solo puede contener números y guiones.")
+      .refine((v) => v.replace(/\D/g, "").length >= 10, {
+        message: "Ingresa un número WhatsApp completo (mín. 10 dígitos).",
+      }),
     email: z.string().trim().email("Ingresa un correo electrónico válido."),
     state: z
       .string()
       .trim()
       .min(2, "Indica el estado de residencia.")
-      .max(60),
+      .max(60)
+      .regex(LETTERS_ONLY_REGEX, "El estado solo puede contener letras."),
     municipality: z
       .string()
       .trim()
       .min(2, "Indica el municipio de residencia.")
-      .max(80),
+      .max(80)
+      .regex(LETTERS_ONLY_REGEX, "El municipio solo puede contener letras."),
     club: z.string().trim().max(80).optional().default(""),
-    bloodType: z.enum(BLOOD_TYPES, {
-      error: "Selecciona un tipo de sangre.",
-    }),
+    bloodType: z.enum(BLOOD_TYPES).optional().default("No sé"),
     medicalNotes: z.string().trim().max(400).optional().default(""),
     emergencyName: z
       .string()
       .trim()
       .min(3, "Indica el nombre del contacto de emergencia.")
-      .max(120),
+      .max(120)
+      .regex(LETTERS_ONLY_REGEX, "El nombre de emergencia solo puede contener letras."),
     emergencyPhone: z
       .string()
       .trim()
-      .min(7, "Indica el teléfono del contacto de emergencia.")
-      .max(25),
+      .regex(PHONE_REGEX, "El teléfono de emergencia solo puede contener números.")
+      .refine((v) => v.replace(/\D/g, "").length >= 10, {
+        message: "El teléfono de emergencia debe tener al menos 10 dígitos.",
+      }),
     guardianName: z.string().trim().max(120).optional().default(""),
     guardianDocument: z.string().trim().max(24).optional().default(""),
     guardianPhone: z.string().trim().max(25).optional().default(""),
@@ -110,25 +124,32 @@ export const registrationPayloadSchema = z
     }
 
     if (age < 18) {
-      if (data.guardianName.trim().length < 3) {
+      if (
+        data.guardianName.trim().length < 3 ||
+        !LETTERS_ONLY_REGEX.test(data.guardianName.trim())
+      ) {
         ctx.addIssue({
           code: "custom",
           path: ["guardianName"],
-          message: "El nombre del representante es obligatorio para menores de 18 años.",
+          message: "El nombre del representante es obligatorio y solo debe contener letras.",
         });
       }
-      if (data.guardianDocument.trim().length < 5) {
+      const normalizedGuardianDoc = normalizeDocumentId(data.guardianDocument);
+      if (!DOCUMENT_REGEX.test(normalizedGuardianDoc) || !/\d{5,}/.test(normalizedGuardianDoc)) {
         ctx.addIssue({
           code: "custom",
           path: ["guardianDocument"],
-          message: "La cédula del representante es obligatoria para menores de 18 años.",
+          message: "La cédula del representante es obligatoria y debe ser válida.",
         });
       }
-      if (data.guardianPhone.trim().length < 7) {
+      if (
+        !PHONE_REGEX.test(data.guardianPhone.trim()) ||
+        data.guardianPhone.replace(/\D/g, "").length < 10
+      ) {
         ctx.addIssue({
           code: "custom",
           path: ["guardianPhone"],
-          message: "El teléfono del representante es obligatorio para menores de 18 años.",
+          message: "El teléfono del representante debe tener al menos 10 dígitos.",
         });
       }
       if (!data.guardianAuthorized) {
@@ -141,11 +162,11 @@ export const registrationPayloadSchema = z
     }
 
     if (!data.courtesyCode) {
-      if (data.paymentRef.trim().length < 4) {
+      if (!DIGITS_ONLY_REGEX.test(data.paymentRef.trim())) {
         ctx.addIssue({
           code: "custom",
           path: ["paymentRef"],
-          message: "Ingresa el número de referencia del Pago Móvil.",
+          message: "La referencia del Pago Móvil debe contener solo números (mín. 4 dígitos).",
         });
       }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data.paymentDate)) {
@@ -171,11 +192,6 @@ export const statusLookupSchema = z.object({
     .trim()
     .min(5, "Ingresa tu cédula o pasaporte.")
     .transform(normalizeDocumentId),
-  code: z
-    .string()
-    .trim()
-    .min(5, "Ingresa tu código de inscripción.")
-    .transform((v) => v.toUpperCase()),
 });
 
 export type RegistrationPayload = z.infer<typeof registrationPayloadSchema>;

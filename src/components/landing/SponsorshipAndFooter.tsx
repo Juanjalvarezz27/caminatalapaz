@@ -1,47 +1,44 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Check, Code2, MessageCircle } from "lucide-react";
+import { InscribirmeTrigger } from "@/components/registration/InscribirmeTrigger";
 import { EVENT_CONFIG } from "@/config/event";
+import { RevealOnScroll } from "./RevealOnScroll";
 
-const TIER_STYLES = {
-  gold: {
-    card: "bg-[#14235C] text-white shadow-xl shadow-[#14235C]/20 ring-1 ring-[#F5A623]/40",
-    bar: "bg-[#F5A623]",
-    tierName: "text-[#F5A623]",
-    price: "text-white",
-    text: "text-white/85",
-    check: "text-[#F5A623]",
-    button:
-      "bg-[#F26A1B] text-white shadow-md shadow-[#F26A1B]/30 hover:bg-[#dc5b11]",
-  },
+const SECONDARY_TIERS = EVENT_CONFIG.sponsorshipTiers.slice(1);
+const PREMIUM_TIER = EVENT_CONFIG.sponsorshipTiers[0];
+
+const SECONDARY_STYLES = {
   orange: {
-    card: "bg-white text-[#14235C] shadow-sm ring-1 ring-[#14235C]/10",
-    bar: "bg-[#F26A1B]",
-    tierName: "text-[#F26A1B]",
-    price: "text-[#14235C]",
-    text: "text-[#14235C]/80",
-    check: "text-[#F26A1B]",
-    button: "bg-[#14235C] text-white hover:bg-[#1e337f]",
+    topLine: "from-[#F26A1B] to-[#F5A623]",
+    tierText: "text-[#F26A1B]",
+    checkColor: "text-[#F26A1B]",
+    button:
+      "bg-[#14235C] text-white hover:bg-[#1e337f]",
   },
   turquoise: {
-    card: "bg-white text-[#14235C] shadow-sm ring-1 ring-[#14235C]/10",
-    bar: "bg-[#1FB5D6]",
-    tierName: "text-[#0e7c96]",
-    price: "text-[#14235C]",
-    text: "text-[#14235C]/80",
-    check: "text-[#1FB5D6]",
-    button: "bg-[#14235C] text-white hover:bg-[#1e337f]",
+    topLine: "from-[#1FB5D6] to-[#0e7c96]",
+    tierText: "text-[#0e7c96]",
+    checkColor: "text-[#1FB5D6]",
+    button:
+      "bg-[#14235C] text-white hover:bg-[#1e337f]",
   },
   navy: {
-    card: "bg-[#E8EEF6] text-[#14235C] ring-1 ring-[#14235C]/12",
-    bar: "bg-[#14235C]",
-    tierName: "text-[#14235C]",
-    price: "text-[#14235C]",
-    text: "text-[#14235C]/80",
-    check: "text-[#14235C]",
-    button: "bg-[#14235C] text-white hover:bg-[#1e337f]",
+    topLine: "from-[#14235C] to-[#3b52a5]",
+    tierText: "text-[#14235C]/70",
+    checkColor: "text-[#14235C]",
+    button:
+      "bg-[#14235C]/10 text-[#14235C] hover:bg-[#14235C] hover:text-white",
   },
 } as const;
+
+function buildSponsorWaHref(tier: string, price: string): string {
+  const waText = encodeURIComponent(
+    `Hola, quiero información para patrocinar la Carrera 10K Trujillo en el nivel ${tier} (${price}).`,
+  );
+  return `${EVENT_CONFIG.coordinator.whatsappUrl}?text=${waText}`;
+}
 
 export function SponsorshipAndFooter({
   sponsorsSlot,
@@ -53,9 +50,41 @@ export function SponsorshipAndFooter({
       {/* 9. Patrocinio */}
       <section
         id="patrocinio"
-        className="scroll-mt-20 bg-[#F4F6FA] py-16 sm:py-24"
+        className="relative scroll-mt-20 overflow-hidden bg-[#F4F6FA] py-10 sm:py-12"
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(ellipse at 12% 18%, rgba(242,106,27,0.07) 0%, transparent 45%), radial-gradient(ellipse at 88% 85%, rgba(31,181,214,0.09) 0%, transparent 45%)",
+          }}
+          aria-hidden="true"
+        />
+        <svg
+          className="pointer-events-none absolute -left-16 bottom-0 h-full w-[520px] opacity-[0.12]"
+          style={{
+            maskImage:
+              "radial-gradient(ellipse at 10% 75%, black 15%, transparent 68%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse at 10% 75%, black 15%, transparent 68%)",
+          }}
+          viewBox="0 0 520 420"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M 0 380 C 180 280, 310 170, 480 0"
+            stroke="#14235C"
+            strokeWidth="2"
+          />
+          <path
+            d="M 0 325 C 160 230, 285 125, 420 0"
+            stroke="#F26A1B"
+            strokeWidth="2.5"
+          />
+        </svg>
+
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#F26A1B]">
@@ -71,64 +100,101 @@ export function SponsorshipAndFooter({
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {EVENT_CONFIG.sponsorshipTiers.map((plan) => {
-              const style = TIER_STYLES[plan.accent];
-              const waText = encodeURIComponent(
-                `Hola, quiero información para patrocinar la Carrera 10K Trujillo en el nivel ${plan.tier} (${plan.price}).`,
-              );
-              const waHref = `${EVENT_CONFIG.coordinator.whatsappUrl}?text=${waText}`;
+          {/* 1. Nivel insignia horizontal: Premium ($400) */}
+          <RevealOnScroll className="mt-8 overflow-hidden rounded-[24px] bg-[#0b153a] text-white shadow-[0_14px_36px_rgba(11,21,58,0.18)]">
+            <div className="h-[3px] w-full bg-gradient-to-r from-[#F5A623] via-[#F26A1B] to-[#1FB5D6]" />
+            <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
+              <div className="lg:col-span-4">
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#F5A623]">
+                  Nivel insignia · {PREMIUM_TIER.tier}
+                </p>
+                <p className="mt-2 text-4xl font-extrabold tabular-nums tracking-tight text-white sm:text-5xl">
+                  {PREMIUM_TIER.price}
+                </p>
+                <a
+                  href={buildSponsorWaHref(PREMIUM_TIER.tier, PREMIUM_TIER.price)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#F26A1B] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#F26A1B]/30 transition-transform hover:bg-[#dc5b11] active:scale-95 sm:w-auto"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  Quiero patrocinar
+                </a>
+              </div>
+
+              <ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-white/10 pt-6 text-sm text-white/85 sm:grid-cols-2 lg:col-span-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                {PREMIUM_TIER.benefits.map((benefit) => (
+                  <li key={benefit} className="flex items-start gap-2.5">
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#F5A623]"
+                      aria-hidden="true"
+                    />
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </RevealOnScroll>
+
+          {/* 2. Tres niveles complementarios: Oro, Plata, Bronce */}
+          <RevealOnScroll
+            delayMs={100}
+            className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3"
+          >
+            {SECONDARY_TIERS.map((plan) => {
+              const style =
+                SECONDARY_STYLES[
+                  plan.accent as keyof typeof SECONDARY_STYLES
+                ] ?? SECONDARY_STYLES.navy;
 
               return (
                 <div
                   key={plan.tier}
-                  className={`flex flex-col justify-between overflow-hidden rounded-[26px] p-6 transition-transform duration-200 hover:-translate-y-0.5 ${style.card}`}
+                  className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-[#14235C]/10 bg-white shadow-[0_4px_20px_rgba(20,35,92,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(20,35,92,0.08)]"
                 >
-                  <div>
-                    <div className={`h-1.5 w-12 rounded-full ${style.bar}`} />
-                    <p
-                      className={`mt-4 text-xs font-extrabold uppercase tracking-wider ${style.tierName}`}
-                    >
-                      {plan.tier}
-                    </p>
-                    <p
-                      className={`mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl ${style.price}`}
-                    >
-                      {plan.price}
-                    </p>
+                  <div
+                    className={`h-[3px] w-full bg-gradient-to-r ${style.topLine}`}
+                  />
+                  <div className="flex flex-1 flex-col justify-between p-6">
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3 border-b border-[#14235C]/10 pb-4">
+                        <p
+                          className={`text-xs font-extrabold uppercase tracking-[0.16em] ${style.tierText}`}
+                        >
+                          {plan.tier}
+                        </p>
+                        <p className="text-2xl font-extrabold tabular-nums tracking-tight text-[#14235C]">
+                          {plan.price}
+                        </p>
+                      </div>
 
-                    <ul
-                      className={`mt-5 space-y-2.5 border-t pt-5 text-[13px] leading-snug ${
-                        plan.accent === "gold"
-                          ? "border-white/15"
-                          : "border-[#14235C]/10"
-                      } ${style.text}`}
+                      <ul className="mt-4 space-y-2.5 text-sm leading-snug text-[#14235C]/80">
+                        {plan.benefits.map((benefit) => (
+                          <li key={benefit} className="flex items-start gap-2.5">
+                            <Check
+                              className={`mt-0.5 h-4 w-4 shrink-0 ${style.checkColor}`}
+                              aria-hidden="true"
+                            />
+                            <span>{benefit}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <a
+                      href={buildSponsorWaHref(plan.tier, plan.price)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition-all active:scale-95 ${style.button}`}
                     >
-                      {plan.benefits.map((benefit) => (
-                        <li key={benefit} className="flex items-start gap-2">
-                          <span
-                            className={`mt-0.5 shrink-0 font-extrabold ${style.check}`}
-                          >
-                            ✓
-                          </span>
-                          <span>{benefit}</span>
-                        </li>
-                      ))}
-                    </ul>
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      Quiero patrocinar
+                    </a>
                   </div>
-
-                  <a
-                    href={waHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`mt-6 inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold transition-transform active:scale-95 ${style.button}`}
-                  >
-                    Quiero patrocinar
-                  </a>
                 </div>
               );
             })}
-          </div>
+          </RevealOnScroll>
 
           {/* Solo se muestra si existen patrocinantes confirmados en BD */}
           {sponsorsSlot}
@@ -136,8 +202,40 @@ export function SponsorshipAndFooter({
       </section>
 
       {/* 10. Contacto y pie */}
-      <footer className="relative bg-[#0c163d] pb-28 pt-14 text-white md:pb-12">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+      <footer className="relative overflow-hidden bg-[#0c163d] pb-24 pt-10 text-white md:pb-10">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(ellipse at 15% 20%, rgba(242,106,27,0.10) 0%, transparent 45%), radial-gradient(ellipse at 85% 80%, rgba(31,181,214,0.12) 0%, transparent 45%)",
+          }}
+          aria-hidden="true"
+        />
+        <svg
+          className="pointer-events-none absolute -right-12 top-0 h-full w-[460px] opacity-[0.13]"
+          style={{
+            maskImage:
+              "radial-gradient(ellipse at 90% 35%, black 15%, transparent 72%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse at 90% 35%, black 15%, transparent 72%)",
+          }}
+          viewBox="0 0 460 320"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M 40 320 C 130 200, 250 110, 460 20"
+            stroke="#1FB5D6"
+            strokeWidth="2"
+          />
+          <path
+            d="M 110 320 C 195 210, 305 130, 460 65"
+            stroke="#F26A1B"
+            strokeWidth="2"
+          />
+        </svg>
+
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
             {/* Identidad y organizador */}
             <div className="lg:col-span-7">
@@ -165,6 +263,29 @@ export function SponsorshipAndFooter({
               <p className="mt-4 text-sm leading-relaxed text-white/75">
                 {EVENT_CONFIG.organizer}, Estado Trujillo, Venezuela.
               </p>
+              <div className="mt-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/75">
+                <Code2
+                  className="h-3.5 w-3.5 shrink-0 text-[#1FB5D6]"
+                  aria-hidden="true"
+                />
+                <span>
+                  Desarrollado por{" "}
+                  <strong className="font-bold text-white">Juan Alvarez</strong>
+                </span>
+                <span className="text-white/30">·</span>
+                <a
+                  href="https://wa.me/584129164371"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#1FB5D6] transition-colors hover:text-[#67e8f9]"
+                >
+                  +58 412-9164371
+                </a>
+                <span className="text-white/30">·</span>
+                <span className="font-semibold text-[#F5A623]">
+                  @Juanjalvarezz
+                </span>
+              </div>
             </div>
 
             {/* Coordinación y WhatsApp */}
@@ -186,14 +307,14 @@ export function SponsorshipAndFooter({
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/55 sm:flex-row sm:items-center">
+          <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/60 sm:flex-row sm:items-center">
             <p>
               {EVENT_CONFIG.dateDisplay} · Salida{" "}
               {EVENT_CONFIG.startTimeDisplay} · {EVENT_CONFIG.location}
             </p>
             <Link
               href="/admin"
-              className="font-semibold text-white/65 transition-colors hover:text-white"
+              className="font-semibold text-white/70 transition-colors hover:text-white"
             >
               Acceso comité organizador →
             </Link>
@@ -203,12 +324,9 @@ export function SponsorshipAndFooter({
 
       {/* Botón fijo inferior para móvil */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#14235C]/10 bg-white/90 px-4 py-3 backdrop-blur-xl md:hidden">
-        <Link
-          href="/inscripcion"
-          className="flex w-full items-center justify-center rounded-full bg-[#F26A1B] py-3.5 text-base font-bold text-white shadow-lg shadow-[#F26A1B]/30 transition-transform active:scale-95"
-        >
+        <InscribirmeTrigger className="flex w-full items-center justify-center rounded-full bg-[#F26A1B] py-3.5 text-base font-bold text-white shadow-lg shadow-[#F26A1B]/30 transition-transform active:scale-95">
           Inscribirme
-        </Link>
+        </InscribirmeTrigger>
       </div>
     </>
   );

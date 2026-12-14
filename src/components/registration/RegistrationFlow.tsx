@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Loader2, UploadCloud } from "lucide-react";
 import { EVENT_CONFIG } from "@/config/event";
 import { calculateAgeAtEvent, resolveCategory } from "@/lib/domain";
-import { compressReceiptFile, formatBytes } from "@/lib/image-compression";
-import { BLOOD_TYPES } from "@/lib/registration-schema";
+import { compressReceiptFile } from "@/lib/image-compression";
 import { useUploadThing } from "@/lib/uploadthing";
 import { StatusLookup } from "./StatusLookup";
 
@@ -35,7 +35,19 @@ const CATEGORY_LABELS: Record<string, string> = {
   ADULTOS_MAYORES: "Adultos Mayores (51 años o más)",
 };
 
-export function RegistrationFlow() {
+const LETTERS_ONLY_INPUT = /[^A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s.'-]/g;
+const PHONE_INPUT = /[^0-9+\-\s()]/g;
+const DIGITS_ONLY_INPUT = /\D/g;
+
+function sanitizeLetters(value: string): string {
+  return value.replace(LETTERS_ONLY_INPUT, "");
+}
+
+function sanitizePhone(value: string): string {
+  return value.replace(PHONE_INPUT, "");
+}
+
+export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
   const [tab, setTab] = useState<"register" | "status">("register");
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [config, setConfig] = useState<PublicEventConfig | null>(null);
@@ -53,7 +65,6 @@ export function RegistrationFlow() {
   const [club, setClub] = useState("");
 
   // Paso 2
-  const [bloodType, setBloodType] = useState<(typeof BLOOD_TYPES)[number]>("No sé");
   const [medicalNotes, setMedicalNotes] = useState("");
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
@@ -63,17 +74,11 @@ export function RegistrationFlow() {
   const [guardianAuthorized, setGuardianAuthorized] = useState(false);
 
   // Paso 3
-  const [courtesyInput, setCourtesyInput] = useState("");
-  const [validatedCourtesy, setValidatedCourtesy] = useState<string | null>(null);
-  const [courtesyMessage, setCourtesyMessage] = useState<string | null>(null);
-  const [checkingCourtesy, setCheckingCourtesy] = useState(false);
-
   const [paymentRef, setPaymentRef] = useState("");
   const [paymentDate, setPaymentDate] = useState("");
   const [receiptUrl, setReceiptUrl] = useState("");
   const [receiptKey, setReceiptKey] = useState("");
   const [receiptMime, setReceiptMime] = useState("");
-  const [compressionInfo, setCompressionInfo] = useState<string | null>(null);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
 
   const [acceptedHealth, setAcceptedHealth] = useState(false);
@@ -84,7 +89,6 @@ export function RegistrationFlow() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<SuccessState | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
 
   const { startUpload } = useUploadThing("receiptUploader");
 
@@ -132,35 +136,43 @@ export function RegistrationFlow() {
   }, [config]);
 
   function validateStep1(): string | null {
-    if (fullName.trim().length < 3) return "Ingresa tus nombres y apellidos.";
-    if (documentId.trim().length < 5) return "Ingresa una cédula o pasaporte válido.";
+    if (fullName.trim().length < 3) {
+      return "Ingresa tus nombres y apellidos (solo letras).";
+    }
+    if (documentId.replace(/\D/g, "").length < 5) {
+      return "Ingresa una cédula o pasaporte válido (mín. 5 dígitos).";
+    }
     if (!birthDate) return "Selecciona tu fecha de nacimiento.";
     if (ageAtEvent == null || ageAtEvent < EVENT_CONFIG.minAge) {
       return `La edad mínima al 31/01/2027 es de ${EVENT_CONFIG.minAge} años.`;
     }
-    if (phone.trim().length < 7) return "Ingresa un teléfono WhatsApp válido.";
+    if (phone.replace(/\D/g, "").length < 10) {
+      return "Ingresa un teléfono WhatsApp válido (mín. 10 dígitos).";
+    }
     if (!email.includes("@")) return "Ingresa un correo electrónico válido.";
     if (stateName.trim().length < 2) return "Indica tu estado de residencia.";
-    if (municipality.trim().length < 2) return "Indica tu municipio de residencia.";
+    if (municipality.trim().length < 2) {
+      return "Indica tu municipio de residencia.";
+    }
     return null;
   }
 
   function validateStep2(): string | null {
     if (emergencyName.trim().length < 3) {
-      return "Indica el nombre de tu contacto de emergencia.";
+      return "Indica el nombre de tu contacto de emergencia (solo letras).";
     }
-    if (emergencyPhone.trim().length < 7) {
-      return "Indica el teléfono de tu contacto de emergencia.";
+    if (emergencyPhone.replace(/\D/g, "").length < 10) {
+      return "Indica un teléfono de emergencia válido (mín. 10 dígitos).";
     }
     if (isMinor) {
       if (guardianName.trim().length < 3) {
-        return "Indica el nombre del representante legal.";
+        return "Indica el nombre del representante legal (solo letras).";
       }
-      if (guardianDocument.trim().length < 5) {
-        return "Indica la cédula del representante legal.";
+      if (guardianDocument.replace(/\D/g, "").length < 5) {
+        return "Indica la cédula del representante legal (mín. 5 dígitos).";
       }
-      if (guardianPhone.trim().length < 7) {
-        return "Indica el teléfono del representante legal.";
+      if (guardianPhone.replace(/\D/g, "").length < 10) {
+        return "Indica un teléfono del representante válido (mín. 10 dígitos).";
       }
       if (!guardianAuthorized) {
         return "Debes confirmar la autorización del representante legal.";
@@ -192,67 +204,15 @@ export function RegistrationFlow() {
     }
   }
 
-  async function handleValidateCourtesy() {
-    const clean = courtesyInput.trim().toUpperCase();
-    if (!clean) {
-      setValidatedCourtesy(null);
-      setCourtesyMessage(null);
-      return;
-    }
-    setCheckingCourtesy(true);
-    setCourtesyMessage(null);
-    setFormError(null);
-
-    try {
-      const res = await fetch("/api/inscripcion/courtesy", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: clean }),
-      });
-      const json = (await res.json()) as {
-        valid?: boolean;
-        code?: string;
-        error?: string;
-      };
-      if (!res.ok || !json.valid || !json.code) {
-        setValidatedCourtesy(null);
-        setCourtesyMessage(json.error ?? "Código inválido o agotado.");
-        return;
-      }
-      setValidatedCourtesy(json.code);
-      setCourtesyMessage("Código válido: tu inscripción es de cortesía (no requiere pago).");
-    } catch {
-      setCourtesyMessage("No se pudo validar el código en este momento.");
-    } finally {
-      setCheckingCourtesy(false);
-    }
-  }
-
   async function handleReceiptFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = e.target.files?.[0];
     if (!selected) return;
 
     setFormError(null);
-    setCompressionInfo(null);
     setUploadingReceipt(true);
 
     try {
       const compressed = await compressReceiptFile(selected);
-      if (compressed.wasCompressed) {
-        const savedPct = Math.max(
-          0,
-          Math.round(
-            (1 - compressed.compressedSize / Math.max(1, compressed.originalSize)) *
-              100,
-          ),
-        );
-        setCompressionInfo(
-          `Optimizado: ${formatBytes(compressed.originalSize)} → ${formatBytes(compressed.compressedSize)} (−${savedPct}%)`,
-        );
-      } else {
-        setCompressionInfo(`PDF listo (${formatBytes(compressed.compressedSize)})`);
-      }
-
       const uploaded = await startUpload([compressed.file]);
       const first = uploaded?.[0];
       if (!first) {
@@ -266,7 +226,6 @@ export function RegistrationFlow() {
       setReceiptUrl("");
       setReceiptKey("");
       setReceiptMime("");
-      setCompressionInfo(null);
       setFormError(
         error instanceof Error
           ? error.message
@@ -281,15 +240,13 @@ export function RegistrationFlow() {
     e.preventDefault();
     setFormError(null);
 
-    if (!validatedCourtesy) {
-      if (paymentRef.trim().length < 4) {
-        setFormError("Ingresa el número de referencia del Pago Móvil.");
-        return;
-      }
-      if (!receiptUrl || !receiptKey) {
-        setFormError("Debes subir la captura o PDF de tu comprobante de pago.");
-        return;
-      }
+    if (paymentRef.trim().length < 4) {
+      setFormError("Ingresa el número de referencia del Pago Móvil.");
+      return;
+    }
+    if (!receiptUrl || !receiptKey) {
+      setFormError("Debes subir la captura o PDF de tu comprobante de pago.");
+      return;
     }
 
     if (!acceptedHealth || !acceptedRules || !acceptedData) {
@@ -313,7 +270,6 @@ export function RegistrationFlow() {
           state: stateName,
           municipality,
           club,
-          bloodType,
           medicalNotes,
           emergencyName,
           emergencyPhone,
@@ -321,12 +277,11 @@ export function RegistrationFlow() {
           guardianDocument,
           guardianPhone,
           guardianAuthorized,
-          courtesyCode: validatedCourtesy ?? "",
-          paymentRef: validatedCourtesy ? "" : paymentRef,
-          paymentDate: validatedCourtesy ? "" : paymentDate,
-          receiptUrl: validatedCourtesy ? "" : receiptUrl,
-          receiptKey: validatedCourtesy ? "" : receiptKey,
-          receiptMime: validatedCourtesy ? "" : receiptMime,
+          paymentRef,
+          paymentDate,
+          receiptUrl,
+          receiptKey,
+          receiptMime,
           acceptedHealth,
           acceptedRules,
           acceptedData,
@@ -359,7 +314,13 @@ export function RegistrationFlow() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+    <div
+      className={
+        inModal
+          ? "w-full"
+          : "mx-auto max-w-2xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10"
+      }
+    >
       {/* Control segmentado iOS */}
       <div className="grid grid-cols-2 rounded-full bg-[#14235C]/8 p-1">
         <button
@@ -388,10 +349,7 @@ export function RegistrationFlow() {
 
       {tab === "status" ? (
         <div className="mt-6">
-          <StatusLookup
-            initialDocumentId={success?.documentId ?? ""}
-            initialCode={success?.code ?? ""}
-          />
+          <StatusLookup initialDocumentId={success?.documentId ?? ""} />
         </div>
       ) : success ? (
         <div className="mt-6 rounded-[28px] bg-white p-7 text-center shadow-sm ring-1 ring-[#14235C]/8 sm:p-10">
@@ -402,38 +360,18 @@ export function RegistrationFlow() {
             ¡Inscripción registrada!
           </h1>
           <p className="mt-2 text-sm text-[#14235C]/75">
-            Guarda tu código de inscripción para consultar el estado de tu
-            participación.
+            Nuestro equipo verificará tu pago móvil. Podrás consultar tu estado y
+            dorsal en cualquier momento usando tu cédula.
           </p>
 
-          <div className="mt-6 rounded-[24px] bg-[#14235C] p-6 text-white">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#1FB5D6]">
-              Código de inscripción
-            </p>
-            <p className="mt-1 text-3xl font-extrabold tracking-widest">
-              {success.code}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(success.code);
-                setCopiedCode(true);
-                setTimeout(() => setCopiedCode(false), 2000);
-              }}
-              className="mt-3 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25"
-            >
-              {copiedCode ? "Código copiado" : "Copiar código"}
-            </button>
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
             <div className="rounded-2xl bg-[#F5F5F7] p-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#14235C]/60">
                 Estado
               </p>
               <p className="mt-1 text-sm font-bold text-[#14235C]">
                 {success.status === "APPROVED"
-                  ? "Aprobado (Cortesía)"
+                  ? "Inscripción aprobada"
                   : "Pago por verificar"}
               </p>
             </div>
@@ -452,7 +390,7 @@ export function RegistrationFlow() {
             onClick={() => setTab("status")}
             className="mt-6 w-full rounded-full bg-[#F26A1B] py-3.5 text-sm font-bold text-white shadow-md shadow-[#F26A1B]/25 transition-transform hover:bg-[#dc5b11] active:scale-95"
           >
-            Consultar estado con cédula y código
+            Consultar estado con mi cédula
           </button>
         </div>
       ) : (
@@ -534,7 +472,7 @@ export function RegistrationFlow() {
                     type="text"
                     required
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => setFullName(sanitizeLetters(e.target.value))}
                     placeholder="Ej. María Fernanda Pérez"
                     className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
                   />
@@ -624,9 +562,10 @@ export function RegistrationFlow() {
                     </label>
                     <input
                       type="tel"
+                      inputMode="tel"
                       required
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhone(sanitizePhone(e.target.value))}
                       placeholder="Ej. 0412-1234567"
                       className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
                     />
@@ -655,7 +594,7 @@ export function RegistrationFlow() {
                       type="text"
                       required
                       value={stateName}
-                      onChange={(e) => setStateName(e.target.value)}
+                      onChange={(e) => setStateName(sanitizeLetters(e.target.value))}
                       className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
                     />
                   </div>
@@ -667,7 +606,9 @@ export function RegistrationFlow() {
                       type="text"
                       required
                       value={municipality}
-                      onChange={(e) => setMunicipality(e.target.value)}
+                      onChange={(e) =>
+                        setMunicipality(sanitizeLetters(e.target.value))
+                      }
                       className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
                     />
                   </div>
@@ -696,27 +637,6 @@ export function RegistrationFlow() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#14235C]/70">
-                    Tipo de sangre *
-                  </label>
-                  <select
-                    value={bloodType}
-                    onChange={(e) =>
-                      setBloodType(
-                        e.target.value as (typeof BLOOD_TYPES)[number],
-                      )
-                    }
-                    className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
-                  >
-                    {BLOOD_TYPES.map((bt) => (
-                      <option key={bt} value={bt}>
-                        {bt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#14235C]/70">
                     Condición médica, alergias o medicamentos (opcional)
                   </label>
                   <textarea
@@ -737,7 +657,9 @@ export function RegistrationFlow() {
                       type="text"
                       required
                       value={emergencyName}
-                      onChange={(e) => setEmergencyName(e.target.value)}
+                      onChange={(e) =>
+                        setEmergencyName(sanitizeLetters(e.target.value))
+                      }
                       className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
                     />
                   </div>
@@ -747,9 +669,12 @@ export function RegistrationFlow() {
                     </label>
                     <input
                       type="tel"
+                      inputMode="tel"
                       required
                       value={emergencyPhone}
-                      onChange={(e) => setEmergencyPhone(e.target.value)}
+                      onChange={(e) =>
+                        setEmergencyPhone(sanitizePhone(e.target.value))
+                      }
                       className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
                     />
                   </div>
@@ -768,7 +693,9 @@ export function RegistrationFlow() {
                         type="text"
                         required
                         value={guardianName}
-                        onChange={(e) => setGuardianName(e.target.value)}
+                        onChange={(e) =>
+                          setGuardianName(sanitizeLetters(e.target.value))
+                        }
                         className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-white px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6]"
                       />
                     </div>
@@ -791,9 +718,12 @@ export function RegistrationFlow() {
                         </label>
                         <input
                           type="tel"
+                          inputMode="tel"
                           required
                           value={guardianPhone}
-                          onChange={(e) => setGuardianPhone(e.target.value)}
+                          onChange={(e) =>
+                            setGuardianPhone(sanitizePhone(e.target.value))
+                          }
                           className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-white px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6]"
                         />
                       </div>
@@ -821,48 +751,7 @@ export function RegistrationFlow() {
                   3. Pago y confirmación
                 </h1>
 
-                {/* Código de cortesía opcional */}
-                <div className="rounded-2xl bg-[#F5F5F7] p-4">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#14235C]/70">
-                    Código de cortesía (opcional)
-                  </label>
-                  <div className="mt-2 flex gap-2">
-                    <input
-                      type="text"
-                      value={courtesyInput}
-                      onChange={(e) => {
-                        setCourtesyInput(e.target.value.toUpperCase());
-                        if (validatedCourtesy) {
-                          setValidatedCourtesy(null);
-                          setCourtesyMessage(null);
-                        }
-                      }}
-                      placeholder="Si tienes un código, ingrésalo aquí"
-                      className="w-full rounded-xl border border-[#14235C]/15 bg-white px-3.5 py-2.5 text-sm font-semibold uppercase text-[#14235C] outline-none focus:border-[#1FB5D6]"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleValidateCourtesy}
-                      disabled={checkingCourtesy}
-                      className="shrink-0 rounded-xl bg-[#14235C] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#1e337f] disabled:opacity-60"
-                    >
-                      {checkingCourtesy ? "..." : "Aplicar"}
-                    </button>
-                  </div>
-                  {courtesyMessage && (
-                    <p
-                      className={`mt-2 text-xs font-semibold ${
-                        validatedCourtesy ? "text-emerald-700" : "text-red-600"
-                      }`}
-                    >
-                      {courtesyMessage}
-                    </p>
-                  )}
-                </div>
-
-                {!validatedCourtesy && (
-                  <>
-                    {/* Monto y datos de Pago Móvil */}
+                {/* Monto y datos de Pago Móvil */}
                     <div className="rounded-[24px] bg-[#14235C] p-5 text-white">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <div>
@@ -919,10 +808,13 @@ export function RegistrationFlow() {
                         </label>
                         <input
                           type="text"
+                          inputMode="numeric"
                           required
                           value={paymentRef}
-                          onChange={(e) => setPaymentRef(e.target.value)}
-                          placeholder="Últimos dígitos o ref. completa"
+                          onChange={(e) =>
+                            setPaymentRef(e.target.value.replace(DIGITS_ONLY_INPUT, ""))
+                          }
+                          placeholder="Solo números (ej. 123456)"
                           className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none focus:border-[#1FB5D6] focus:bg-white"
                         />
                       </div>
@@ -944,32 +836,66 @@ export function RegistrationFlow() {
                       <label className="block text-xs font-bold uppercase tracking-wider text-[#14235C]/70">
                         Comprobante de pago (imagen o PDF, máx. 5 MB) *
                       </label>
-                      <div className="mt-1.5 rounded-2xl border-2 border-dashed border-[#14235C]/20 bg-[#F5F5F7] p-4 text-center">
+
+                      <label
+                        className={`mt-2 flex cursor-pointer flex-col items-center justify-center rounded-[22px] border-2 border-dashed p-5 text-center transition ${
+                          uploadingReceipt
+                            ? "border-[#F26A1B]/50 bg-[#FFF5EE]"
+                            : receiptUrl
+                              ? "border-emerald-400 bg-emerald-50/70"
+                              : "border-[#14235C]/20 bg-[#F5F5F7] hover:border-[#1FB5D6] hover:bg-white"
+                        }`}
+                      >
                         <input
                           type="file"
                           accept="image/*,application/pdf"
                           onChange={handleReceiptFileChange}
                           disabled={uploadingReceipt}
-                          className="block w-full text-xs font-medium text-[#14235C] file:mr-3 file:rounded-full file:border-0 file:bg-[#14235C] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-[#1e337f]"
+                          className="sr-only"
                         />
-                        <p className="mt-2 text-[11px] text-[#14235C]/65">
-                          Las capturas se comprimen automáticamente en tu
-                          teléfono para ahorrar datos y cargar más rápido.
-                        </p>
-                        {uploadingReceipt && (
-                          <p className="mt-2 text-xs font-bold text-[#F26A1B]">
-                            Comprimiendo y subiendo comprobante...
-                          </p>
+
+                        {uploadingReceipt ? (
+                          <div className="flex flex-col items-center gap-2 py-2">
+                            <Loader2 className="h-7 w-7 animate-spin text-[#F26A1B]" />
+                            <p className="text-sm font-bold text-[#F26A1B]">
+                              Comprimiendo al máximo y subiendo...
+                            </p>
+                          </div>
+                        ) : receiptUrl ? (
+                          <div className="flex w-full flex-col items-center gap-1.5 sm:flex-row sm:justify-between sm:text-left">
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                                <CheckCircle2 className="h-5 w-5" />
+                              </span>
+                              <div>
+                                <p className="text-sm font-bold text-[#14235C]">
+                                  Comprobante subido
+                                </p>
+                                <p className="text-xs font-semibold text-emerald-700">
+                                  Archivo listo para enviar
+                                </p>
+                              </div>
+                            </div>
+                            <span className="mt-2 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#14235C] shadow-xs ring-1 ring-[#14235C]/15 sm:mt-0">
+                              Cambiar archivo
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center gap-1.5 py-1">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#14235C] text-white shadow-sm">
+                              <UploadCloud className="h-5 w-5" />
+                            </span>
+                            <p className="mt-1 text-sm font-bold text-[#14235C]">
+                              Toca para seleccionar tu captura o PDF
+                            </p>
+                            <p className="text-[11px] text-[#14235C]/65">
+                              Las capturas se comprimen automáticamente (~50–80 KB)
+                              para ahorrar datos móviles.
+                            </p>
+                          </div>
                         )}
-                        {compressionInfo && receiptUrl && (
-                          <p className="mt-2 text-xs font-bold text-emerald-700">
-                            ✓ Comprobante cargado · {compressionInfo}
-                          </p>
-                        )}
-                      </div>
+                      </label>
                     </div>
-                  </>
-                )}
 
                 {/* Casillas legales obligatorias */}
                 <div className="space-y-3 rounded-2xl bg-[#F5F5F7] p-4 text-xs leading-relaxed text-[#14235C]/85">

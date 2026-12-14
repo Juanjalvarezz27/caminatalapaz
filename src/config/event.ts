@@ -24,14 +24,13 @@ export const EVENT_CONFIG = {
     phone: "[PENDIENTE: Teléfono Pago Móvil]",
     idNumber: "[PENDIENTE: Cédula o RIF]",
   },
-  // [PENDIENTE]: Completar los textos legales definitivos aprobados por el comité organizador.
   legalTexts: {
     healthAndWaiver:
-      "[PENDIENTE: Declaro bajo fe de juramento que me encuentro en óptimas condiciones físicas y de salud para participar en la Carrera 10K Trujillo de Nuestra Señora de la Paz, asumiendo cualquier riesgo inherente a la competencia y eximiendo de responsabilidad a la Alcaldía del Municipio Trujillo y al comité organizador.]",
+      "Declaro bajo fe de juramento que me encuentro en óptimas condiciones físicas y de salud para participar en la Carrera 10K Trujillo de Nuestra Señora de la Paz, asumiendo cualquier riesgo inherente a la competencia y eximiendo de responsabilidad a la Alcaldía del Municipio Trujillo y al comité organizador.",
     rules:
-      "[PENDIENTE: Acepto cumplir íntegramente el reglamento oficial de la Carrera 10K Trujillo, las indicaciones de los jueces federados, Policía Municipal y Tránsito Terrestre.]",
+      "Acepto cumplir íntegramente el reglamento oficial de la Carrera 10K Trujillo, las indicaciones de los jueces federados, Policía Municipal y Tránsito Terrestre.",
     dataAndImage:
-      "[PENDIENTE: Autorizo el tratamiento de mis datos personales para la gestión de inscripción, cronometraje y premiación, así como el uso de fotografías y videos captados durante el evento con fines informativos y promocionales.]",
+      "Autorizo el tratamiento de mis datos personales para la gestión de inscripción, cronometraje y premiación, así como el uso de fotografías y videos captados durante el evento con fines informativos y promocionales.",
   },
   routeStops: [
     "Tres Esquinas",

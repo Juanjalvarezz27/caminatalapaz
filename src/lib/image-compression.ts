@@ -7,8 +7,8 @@ export interface CompressedReceiptResult {
 
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const MAX_RAW_IMAGE_BYTES = 15 * 1024 * 1024;
-const MAX_DIMENSION_PX = 1280;
-const TARGET_IMAGE_BYTES = 180 * 1024;
+const MAX_DIMENSION_PX = 1024;
+const TARGET_IMAGE_BYTES = 75 * 1024;
 
 function loadImageElement(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -83,7 +83,7 @@ export async function compressReceiptFile(
   ctx.drawImage(img, 0, 0, width, height);
 
   const preferredFormats = ["image/webp", "image/jpeg"];
-  const qualities = [0.72, 0.62, 0.52, 0.44];
+  const qualities = [0.64, 0.52, 0.42, 0.34];
 
   let bestBlob: Blob | null = null;
   let chosenMime = "image/jpeg";

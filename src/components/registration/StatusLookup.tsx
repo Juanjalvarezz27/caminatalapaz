@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 interface StatusResult {
-  code: string;
   fullName: string;
   category: string;
   status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
@@ -43,13 +42,10 @@ const STATUS_BADGES: Record<
 
 export function StatusLookup({
   initialDocumentId = "",
-  initialCode = "",
 }: {
   initialDocumentId?: string;
-  initialCode?: string;
 }) {
   const [documentId, setDocumentId] = useState(initialDocumentId);
-  const [code, setCode] = useState(initialCode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<StatusResult | null>(null);
@@ -64,7 +60,7 @@ export function StatusLookup({
       const response = await fetch("/api/inscripcion/estado", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId, code }),
+        body: JSON.stringify({ documentId }),
       });
       const json = (await response.json()) as StatusResult & { error?: string };
 
@@ -87,7 +83,8 @@ export function StatusLookup({
         Consultar estado de inscripción
       </h2>
       <p className="mt-1.5 text-sm text-[#14235C]/70">
-        Ingresa tu cédula o pasaporte y el código recibido al inscribirte.
+        Ingresa tu número de cédula o pasaporte para verificar tu estado y
+        dorsal.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -102,20 +99,6 @@ export function StatusLookup({
             onChange={(e) => setDocumentId(e.target.value)}
             placeholder="Ej. V12345678"
             className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#14235C] outline-none transition focus:border-[#1FB5D6] focus:bg-white"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#14235C]/70">
-            Código de inscripción
-          </label>
-          <input
-            type="text"
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="Ej. 10K-A1B2C3D4"
-            className="mt-1.5 w-full rounded-2xl border border-[#14235C]/15 bg-[#F5F5F7] px-4 py-3 text-sm font-semibold uppercase tracking-wider text-[#14235C] outline-none transition focus:border-[#1FB5D6] focus:bg-white"
           />
         </div>
 
@@ -138,7 +121,7 @@ export function StatusLookup({
         <div className="mt-6 rounded-[24px] bg-[#F5F5F7] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#14235C]/60">
-              {result.code}
+              {CATEGORY_LABELS[result.category] ?? result.category}
             </span>
             <span
               className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_BADGES[result.status].className}`}
@@ -149,9 +132,6 @@ export function StatusLookup({
 
           <p className="mt-3 text-lg font-extrabold text-[#14235C]">
             {result.fullName}
-          </p>
-          <p className="text-sm font-medium text-[#14235C]/75">
-            Categoría: {CATEGORY_LABELS[result.category] ?? result.category}
           </p>
 
           {result.dorsal && (

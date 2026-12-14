@@ -24,7 +24,7 @@ export async function LiveBcvPrice() {
 
   if (bcvRate == null) {
     return (
-      <p className="mt-1.5 text-sm font-medium text-white/75">
+      <p className="mt-2 text-sm font-semibold text-white/90">
         Calculado en bolívares según la tasa BCV vigente al inscribirte.
       </p>
     );
@@ -39,11 +39,11 @@ export async function LiveBcvPrice() {
   );
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2.5">
-      <span className="inline-flex items-center rounded-full bg-[#1FB5D6]/20 px-3.5 py-1 text-sm font-extrabold text-[#1FB5D6]">
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <span className="inline-flex items-center rounded-full bg-[#14235C] px-4 py-1.5 text-base font-extrabold text-white shadow-sm">
         Bs. {vesTotal}
       </span>
-      <span className="text-xs font-medium text-white/70">
+      <span className="text-xs font-semibold text-white/90">
         Tasa BCV: {bcvRate.toFixed(2)}
         {bcvDate ? ` (${bcvDate.toLocaleDateString("es-VE")})` : ""}
       </span>
