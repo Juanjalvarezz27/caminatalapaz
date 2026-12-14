@@ -20,6 +20,12 @@
 # prisma
 /src/generated/prisma
 
+# ai agent skills
+/.agents/
+/.claude/
+/.windsurf/
+skills-lock.json
+
 # production
 /build
 
