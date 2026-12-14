@@ -1,0 +1,129 @@
+import { NextResponse } from "next/server";
+import { EVENT_CONFIG } from "@/config/event";
+import { getAdminSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  }
+
+  try {
+    const [registrations, settings, courtesyCodes, sponsors, admins] =
+      await Promise.all([
+        prisma.registration.findMany({
+          orderBy: [{ createdAt: "desc" }],
+          include: {
+            deliveredBy: { select: { name: true, username: true } },
+            courtesyCode: { select: { code: true } },
+          },
+        }),
+        prisma.eventSettings.findUnique({ where: { id: 1 } }),
+        prisma.courtesyCode.findMany({ orderBy: { createdAt: "desc" } }),
+        prisma.sponsor.findMany({
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        }),
+        prisma.adminUser.findMany({
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            username: true,
+            name: true,
+            active: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+
+    let approved = 0;
+    let pending = 0;
+    let rejected = 0;
+    let cancelled = 0;
+    let delivered = 0;
+    let undeliveredAssigned = 0;
+
+    const byCategory = {
+      LIBRE_MASCULINO: 0,
+      LIBRE_FEMENINO: 0,
+      ADULTOS_MAYORES: 0,
+    };
+    const bySex = {
+      MASCULINO: 0,
+      FEMENINO: 0,
+    };
+
+    for (const r of registrations) {
+      if (r.status === "APPROVED") approved += 1;
+      else if (r.status === "PENDING") pending += 1;
+      else if (r.status === "REJECTED") rejected += 1;
+      else if (r.status === "CANCELLED") cancelled += 1;
+
+      if (r.status === "PENDING" || r.status === "APPROVED") {
+        byCategory[r.category] += 1;
+        bySex[r.sex] += 1;
+      }
+
+      if (r.dorsal != null) {
+        if (r.deliveredAt) delivered += 1;
+        else undeliveredAssigned += 1;
+      }
+    }
+
+    const activeTotal = approved + pending;
+
+    return NextResponse.json({
+      summary: {
+        maxCapacity: EVENT_CONFIG.maxCapacity,
+        activeTotal,
+        remainingSpots: Math.max(0, EVENT_CONFIG.maxCapacity - activeTotal),
+        approved,
+        pending,
+        rejected,
+        cancelled,
+        delivered,
+        undeliveredAssigned,
+        byCategory,
+        bySex,
+      },
+      registrations: registrations.map((r) => ({
+        ...r,
+        amountUsd: Number(r.amountUsd),
+        amountVes: r.amountVes != null ? Number(r.amountVes) : null,
+        bcvRateUsed: r.bcvRateUsed != null ? Number(r.bcvRateUsed) : null,
+        birthDate: r.birthDate.toISOString().slice(0, 10),
+        paymentDate: r.paymentDate
+          ? r.paymentDate.toISOString().slice(0, 10)
+          : null,
+        deliveredAt: r.deliveredAt ? r.deliveredAt.toISOString() : null,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      })),
+      settings: settings
+        ? {
+            ...settings,
+            bcvRate: Number(settings.bcvRate),
+            bcvRateDate: settings.bcvRateDate.toISOString().slice(0, 10),
+          }
+        : {
+            id: 1,
+            bcvRate: 50,
+            bcvRateDate: new Date().toISOString().slice(0, 10),
+            paymentBank: EVENT_CONFIG.defaultPaymentInfo.bank,
+            paymentPhone: EVENT_CONFIG.defaultPaymentInfo.phone,
+            paymentIdNumber: EVENT_CONFIG.defaultPaymentInfo.idNumber,
+            registrationsOpen: true,
+          },
+      courtesyCodes,
+      sponsors,
+      admins,
+      syncedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Error cargando dashboard del comité:", error);
+    return NextResponse.json(
+      { error: "No se pudieron cargar los datos desde Neon." },
+      { status: 503 },
+    );
+  }
+}
