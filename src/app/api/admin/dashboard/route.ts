@@ -11,31 +11,52 @@ export async function GET() {
   }
 
   try {
-    const [registrations, settings, courtesyCodes, sponsors, admins] =
-      await Promise.all([
-        prisma.registration.findMany({
-          orderBy: [{ createdAt: "desc" }],
-          include: {
-            deliveredBy: { select: { name: true, username: true } },
-            courtesyCode: { select: { code: true } },
-          },
-        }),
-        prisma.eventSettings.findUnique({ where: { id: 1 } }),
-        prisma.courtesyCode.findMany({ orderBy: { createdAt: "desc" } }),
-        prisma.sponsor.findMany({
-          orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-        }),
-        prisma.adminUser.findMany({
-          orderBy: { createdAt: "asc" },
-          select: {
-            id: true,
-            username: true,
-            name: true,
-            active: true,
-            createdAt: true,
-          },
-        }),
-      ]);
+    const [registrations, settings] = await Promise.all([
+      prisma.registration.findMany({
+        orderBy: [{ createdAt: "desc" }],
+        select: {
+          id: true,
+          code: true,
+          fullName: true,
+          documentId: true,
+          birthDate: true,
+          ageAtEvent: true,
+          sex: true,
+          category: true,
+          phone: true,
+          email: true,
+          state: true,
+          municipality: true,
+          club: true,
+          bloodType: true,
+          medicalNotes: true,
+          emergencyName: true,
+          emergencyPhone: true,
+          guardianName: true,
+          guardianDocument: true,
+          guardianPhone: true,
+          guardianAuthorized: true,
+          isCourtesy: true,
+          courtesyCode: { select: { code: true } },
+          amountUsd: true,
+          amountVes: true,
+          bcvRateUsed: true,
+          paymentRef: true,
+          paymentDate: true,
+          receiptUrl: true,
+          receiptMime: true,
+          status: true,
+          rejectionReason: true,
+          dorsal: true,
+          deliveredAt: true,
+          deliveredBy: { select: { name: true, username: true } },
+          isManual: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
+      prisma.eventSettings.findUnique({ where: { id: 1 } }),
+    ]);
 
     let approved = 0;
     let pending = 0;
@@ -74,6 +95,7 @@ export async function GET() {
     const liveBcv = await getLiveBcvRate(
       settings ? Number(settings.bcvRate) : null,
       settings?.bcvRateDate ?? null,
+      settings?.updatedAt ?? null,
     );
 
     const activeTotal = approved + pending;
@@ -120,9 +142,9 @@ export async function GET() {
             paymentIdNumber: EVENT_CONFIG.defaultPaymentInfo.idNumber,
             registrationsOpen: true,
           },
-      courtesyCodes,
-      sponsors,
-      admins,
+      courtesyCodes: [],
+      sponsors: [],
+      admins: [],
       syncedAt: new Date().toISOString(),
     });
   } catch (error) {

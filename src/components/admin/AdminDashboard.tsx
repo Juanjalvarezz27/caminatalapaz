@@ -62,16 +62,27 @@ export function AdminDashboard({
       void loadDashboard();
     }, 0);
 
-    // Sincronización automática cada 4s (especialmente útil para Entrega de kits).
+    // Polling adaptable: 12s en Dorsales y entrega, 30s en Resumen/Registrados, pausado en segundo plano.
+    const intervalMs = activeTab === "dorsals" ? 12_000 : 30_000;
     const interval = setInterval(() => {
-      void loadDashboard();
-    }, 4000);
+      if (document.visibilityState === "visible") {
+        void loadDashboard();
+      }
+    }, intervalMs);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void loadDashboard();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       clearTimeout(initial);
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [loadDashboard]);
+  }, [loadDashboard, activeTab]);
 
   async function handleLogout() {
     await fetch("/api/admin/auth/logout", { method: "POST" });

@@ -16,6 +16,7 @@ export async function GET() {
     const liveBcv = await getLiveBcvRate(
       settings ? Number(settings.bcvRate) : null,
       settings?.bcvRateDate ?? null,
+      settings?.updatedAt ?? null,
     );
 
     return NextResponse.json({

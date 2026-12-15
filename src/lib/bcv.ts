@@ -9,6 +9,7 @@ export interface LiveBcvRate {
 }
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const DB_REFRESH_TTL_MS = 60 * 60 * 1000;
 
 let cachedQuote: {
   rate: number;
@@ -22,6 +23,7 @@ let cachedQuote: {
 export async function getLiveBcvRate(
   dbRate?: number | null,
   dbDate?: Date | null,
+  dbUpdatedAt?: Date | null,
 ): Promise<LiveBcvRate> {
   const now = new Date();
   const todayCaracas = formatCaracasIsoDate(now);
@@ -35,6 +37,22 @@ export async function getLiveBcvRate(
       rate: cachedQuote.rate,
       dateIso: cachedQuote.dateIso,
       source: cachedQuote.source,
+    };
+  }
+
+  // Si Neon se sincronizó hace menos de 1 hora, reutiliza la tasa guardada sin golpear la API externa en cada cold start.
+  if (
+    dbRate &&
+    dbRate > 0 &&
+    dbRate !== 50 &&
+    dbDate &&
+    dbUpdatedAt &&
+    now.getTime() - dbUpdatedAt.getTime() < DB_REFRESH_TTL_MS
+  ) {
+    return {
+      rate: dbRate,
+      dateIso: dbDate.toISOString(),
+      source: "DATABASE",
     };
   }
 
