@@ -15,8 +15,8 @@ interface PublicEventConfig {
   paymentPhone: string;
   paymentIdNumber: string;
   registrationsOpen: boolean;
-  remainingSpots: number;
-  maxCapacity: number;
+  remainingSpots: number | null;
+  maxCapacity: number | null;
   entryFeeUsd: number;
 }
 
@@ -357,11 +357,11 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
             ✓
           </div>
           <h1 className="mt-4 text-2xl font-extrabold text-[#14235C]">
-            ¡Inscripción registrada!
+            ¡Inscripción completada!
           </h1>
           <p className="mt-2 text-sm text-[#14235C]/75">
-            Nuestro equipo verificará tu pago móvil. Podrás consultar tu estado y
-            dorsal en cualquier momento usando tu cédula.
+            Quedaste inscrito oficialmente. Guarda tu número de dorsal para
+            retirar tu kit el día de la carrera.
           </p>
 
           <div className="mt-6 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
@@ -369,18 +369,16 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#14235C]/60">
                 Estado
               </p>
-              <p className="mt-1 text-sm font-bold text-[#14235C]">
-                {success.status === "APPROVED"
-                  ? "Inscripción aprobada"
-                  : "Pago por verificar"}
+              <p className="mt-1 text-base font-extrabold text-emerald-700">
+                Inscrito
               </p>
             </div>
-            <div className="rounded-2xl bg-[#F5F5F7] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#14235C]/60">
-                Dorsal
+            <div className="rounded-2xl bg-[#14235C] p-4 text-white">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#1FB5D6]">
+                Tu dorsal asignado
               </p>
-              <p className="mt-1 text-sm font-bold text-[#14235C]">
-                {success.dorsal ?? "Se asigna al aprobar el pago"}
+              <p className="mt-1 text-2xl font-extrabold tabular-nums">
+                {success.dorsal ?? "---"}
               </p>
             </div>
           </div>
@@ -408,7 +406,7 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
             </div>
           )}
 
-          {config && config.remainingSpots <= 0 && (
+          {config && config.maxCapacity != null && config.remainingSpots != null && config.remainingSpots <= 0 && (
             <div className="mb-4 rounded-2xl bg-red-50 p-5 text-center text-sm font-bold text-red-700">
               Cupo completo: se alcanzaron los {config.maxCapacity} participantes.
             </div>
@@ -432,7 +430,7 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
                 style={{ width: `${(step / 3) * 100}%` }}
               />
             </div>
-            {config && (
+            {config && config.maxCapacity != null && config.remainingSpots != null && (
               <p className="mt-3 text-xs font-medium text-[#14235C]/65">
                 Cupos disponibles:{" "}
                 <strong className="text-[#14235C]">
@@ -956,9 +954,11 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  disabled={
-                    Boolean(config && (!config.registrationsOpen || config.remainingSpots <= 0))
-                  }
+                  disabled={Boolean(
+                    config &&
+                      (!config.registrationsOpen ||
+                        (config.remainingSpots != null && config.remainingSpots <= 0)),
+                  )}
                   className="rounded-full bg-[#F26A1B] px-7 py-3 text-sm font-bold text-white shadow-md shadow-[#F26A1B]/25 transition-transform hover:bg-[#dc5b11] active:scale-95 disabled:opacity-50"
                 >
                   Continuar
@@ -969,7 +969,11 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
                   disabled={
                     submitting ||
                     uploadingReceipt ||
-                    Boolean(config && (!config.registrationsOpen || config.remainingSpots <= 0))
+                    Boolean(
+                      config &&
+                        (!config.registrationsOpen ||
+                          (config.remainingSpots != null && config.remainingSpots <= 0)),
+                    )
                   }
                   className="rounded-full bg-[#F26A1B] px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-[#F26A1B]/25 transition-transform hover:bg-[#dc5b11] active:scale-95 disabled:opacity-50"
                 >

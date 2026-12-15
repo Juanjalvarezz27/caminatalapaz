@@ -7,6 +7,7 @@ import {
   generateRegistrationCode,
   resolveCategory,
 } from "@/lib/domain";
+import { getLiveBcvRate } from "@/lib/bcv";
 import { findLowestFreeDorsal } from "@/lib/dorsal";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
   const data = parsed.data;
   const ageAtEvent = calculateAgeAtEvent(data.birthDate);
   const category = resolveCategory(ageAtEvent, data.sex);
+  const liveBcv = await getLiveBcvRate();
 
   try {
     const created = await prisma.$transaction(
@@ -58,13 +60,6 @@ export async function POST(request: Request) {
         });
         if (settings && !settings.registrationsOpen) {
           throw new Error("REGISTRATIONS_CLOSED");
-        }
-
-        const activeCount = await tx.registration.count({
-          where: { status: { in: ["PENDING", "APPROVED"] } },
-        });
-        if (activeCount >= EVENT_CONFIG.maxCapacity) {
-          throw new Error("CAPACITY_FULL");
         }
 
         const existingDoc = await tx.registration.findUnique({
@@ -77,8 +72,7 @@ export async function POST(request: Request) {
 
         let isCourtesy = false;
         let courtesyCodeId: string | null = null;
-        let dorsal: number | null = null;
-        let status: "PENDING" | "APPROVED" = "PENDING";
+        const status = "APPROVED" as const;
 
         if (data.courtesyCode) {
           const courtesy = await tx.courtesyCode.findUnique({
@@ -92,11 +86,6 @@ export async function POST(request: Request) {
             throw new Error("INVALID_COURTESY");
           }
 
-          const freeDorsal = await findLowestFreeDorsal(tx);
-          if (freeDorsal == null) {
-            throw new Error("CAPACITY_FULL");
-          }
-
           await tx.courtesyCode.update({
             where: { id: courtesy.id },
             data: { usedCount: { increment: 1 } },
@@ -104,11 +93,27 @@ export async function POST(request: Request) {
 
           isCourtesy = true;
           courtesyCodeId = courtesy.id;
-          dorsal = freeDorsal;
-          status = "APPROVED";
+        } else {
+          const duplicateRef = await tx.registration.findFirst({
+            where: {
+              paymentRef: data.paymentRef.trim(),
+              status: { not: "CANCELLED" },
+            },
+            select: { id: true },
+          });
+          if (duplicateRef) {
+            throw new Error("DUPLICATE_PAYMENT_REF");
+          }
         }
 
-        const bcvRate = settings ? Number(settings.bcvRate) : 50;
+        const dorsal = await findLowestFreeDorsal(tx);
+
+        const bcvRate =
+          liveBcv.source !== "DATABASE"
+            ? liveBcv.rate
+            : settings
+              ? Number(settings.bcvRate)
+              : liveBcv.rate;
         const amountVes = isCourtesy
           ? null
           : Number((EVENT_CONFIG.entryFeeUsd * bcvRate).toFixed(2));
@@ -150,13 +155,13 @@ export async function POST(request: Request) {
             amountUsd: isCourtesy ? 0 : EVENT_CONFIG.entryFeeUsd,
             amountVes,
             bcvRateUsed: isCourtesy ? null : bcvRate,
-            paymentRef: isCourtesy ? null : data.paymentRef,
+            paymentRef: isCourtesy ? null : data.paymentRef.trim(),
             paymentDate:
               isCourtesy || !data.paymentDate
                 ? null
                 : new Date(`${data.paymentDate}T00:00:00Z`),
-            receiptUrl: isCourtesy ? null : data.receiptUrl,
-            receiptKey: isCourtesy ? null : data.receiptKey,
+            receiptUrl: isCourtesy ? null : data.receiptUrl || null,
+            receiptKey: isCourtesy ? null : data.receiptKey || null,
             receiptMime: isCourtesy ? null : data.receiptMime || null,
             acceptedTerms: true,
             status,
@@ -192,17 +197,20 @@ export async function POST(request: Request) {
           { status: 403 },
         );
       }
-      if (error.message === "CAPACITY_FULL") {
-        return NextResponse.json(
-          { error: "Se ha alcanzado el cupo máximo de 500 participantes." },
-          { status: 409 },
-        );
-      }
       if (error.message === "DUPLICATE_DOCUMENT") {
         return NextResponse.json(
           {
             error:
               "Ya existe una inscripción registrada con esta cédula o pasaporte.",
+          },
+          { status: 409 },
+        );
+      }
+      if (error.message === "DUPLICATE_PAYMENT_REF") {
+        return NextResponse.json(
+          {
+            error:
+              "Ese número de referencia de Pago Móvil ya fue registrado por otro participante.",
           },
           { status: 409 },
         );

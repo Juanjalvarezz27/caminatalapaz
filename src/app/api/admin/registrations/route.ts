@@ -9,6 +9,7 @@ import {
   normalizeDocumentId,
   resolveCategory,
 } from "@/lib/domain";
+import { getLiveBcvRate } from "@/lib/bcv";
 import { findLowestFreeDorsal } from "@/lib/dorsal";
 import { prisma } from "@/lib/prisma";
 import { BLOOD_TYPES } from "@/lib/registration-schema";
@@ -65,17 +66,11 @@ export async function POST(request: Request) {
     );
   }
   const category = resolveCategory(ageAtEvent, d.sex);
+  const liveBcv = await getLiveBcvRate();
 
   try {
     const created = await prisma.$transaction(
       async (tx) => {
-        const activeCount = await tx.registration.count({
-          where: { status: { in: ["PENDING", "APPROVED"] } },
-        });
-        if (activeCount >= EVENT_CONFIG.maxCapacity) {
-          throw new Error("CAPACITY_FULL");
-        }
-
         const exists = await tx.registration.findUnique({
           where: { documentId: d.documentId },
           select: { id: true },
@@ -84,17 +79,14 @@ export async function POST(request: Request) {
           throw new Error("DUPLICATE_DOCUMENT");
         }
 
-        const shouldApprove = d.approveImmediately || d.isCourtesy;
-        let dorsal: number | null = null;
-        if (shouldApprove) {
-          dorsal = await findLowestFreeDorsal(tx);
-          if (dorsal == null) {
-            throw new Error("CAPACITY_FULL");
-          }
-        }
+        const dorsal = await findLowestFreeDorsal(tx);
 
         const settings = await tx.eventSettings.findUnique({ where: { id: 1 } });
-        const bcvRate = settings ? Number(settings.bcvRate) : 50;
+        const bcvRate = liveBcv.source !== "DATABASE"
+          ? liveBcv.rate
+          : settings
+            ? Number(settings.bcvRate)
+            : liveBcv.rate;
 
         return tx.registration.create({
           data: {
@@ -128,7 +120,7 @@ export async function POST(request: Request) {
             paymentRef: d.paymentRef || (d.isCourtesy ? "CORTESIA" : "PRESENCIAL"),
             paymentDate: new Date(),
             acceptedTerms: true,
-            status: shouldApprove ? "APPROVED" : "PENDING",
+            status: "APPROVED",
             dorsal,
             isManual: true,
           },
@@ -140,12 +132,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ id: created.id, dorsal: created.dorsal }, { status: 201 });
   } catch (error) {
     if (error instanceof Error) {
-      if (error.message === "CAPACITY_FULL") {
-        return NextResponse.json(
-          { error: "Cupo máximo de 500 participantes alcanzado." },
-          { status: 409 },
-        );
-      }
       if (error.message === "DUPLICATE_DOCUMENT") {
         return NextResponse.json(
           { error: "Ya existe un inscrito con esa cédula o pasaporte." },

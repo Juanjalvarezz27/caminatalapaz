@@ -23,16 +23,16 @@ const STATUS_BADGES: Record<
   { label: string; className: string }
 > = {
   PENDING: {
-    label: "Pago por verificar",
-    className: "bg-[#F5A623]/20 text-[#9a6204]",
+    label: "Inscrito",
+    className: "bg-emerald-100 text-emerald-800",
   },
   APPROVED: {
-    label: "Inscripción aprobada",
+    label: "Inscrito",
     className: "bg-emerald-100 text-emerald-800",
   },
   REJECTED: {
-    label: "Pago rechazado",
-    className: "bg-red-100 text-red-700",
+    label: "Inscripción anulada",
+    className: "bg-slate-200 text-slate-700",
   },
   CANCELLED: {
     label: "Inscripción anulada",

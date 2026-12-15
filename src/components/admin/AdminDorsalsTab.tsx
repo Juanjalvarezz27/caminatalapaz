@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { EVENT_CONFIG } from "@/config/event";
 import { formatDorsal } from "@/lib/domain";
 import { CATEGORY_LABEL, type AdminRegistration } from "./types";
 
@@ -33,9 +32,20 @@ export function AdminDorsalsTab({
     return map;
   }, [registrations]);
 
+  const highestAssigned = useMemo(() => {
+    let highest = -1;
+    for (const r of registrations) {
+      if (r.dorsal != null && r.dorsal > highest) {
+        highest = r.dorsal;
+      }
+    }
+    return highest;
+  }, [registrations]);
+
   const slots = useMemo(() => {
+    if (highestAssigned < 0) return [];
     const list: { num: number; reg: AdminRegistration | null }[] = [];
-    for (let num = 1; num <= EVENT_CONFIG.maxCapacity; num += 1) {
+    for (let num = 0; num <= highestAssigned; num += 1) {
       const reg = byDorsal.get(num) ?? null;
       if (filter === "free" && reg) continue;
       if (filter === "undelivered" && (!reg || reg.deliveredAt)) continue;
@@ -43,18 +53,14 @@ export function AdminDorsalsTab({
       list.push({ num, reg });
     }
     return list;
-  }, [byDorsal, filter]);
+  }, [byDorsal, filter, highestAssigned]);
 
   async function handleReassign(e: React.FormEvent) {
     e.preventDefault();
     if (!selected?.reg) return;
     const parsedNum = Number(newDorsalInput);
-    if (
-      !Number.isInteger(parsedNum) ||
-      parsedNum < 1 ||
-      parsedNum > EVENT_CONFIG.maxCapacity
-    ) {
-      setError("Ingresa un dorsal válido entre 1 y 500.");
+    if (!Number.isInteger(parsedNum) || parsedNum < 0) {
+      setError("Ingresa un dorsal válido desde 0.");
       return;
     }
 
@@ -203,12 +209,11 @@ export function AdminDorsalsTab({
 
                 <form onSubmit={handleReassign} className="space-y-3">
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#14235C]/70">
-                    Cambiar a otro dorsal libre (1–500)
+                    Cambiar a otro dorsal libre (desde 000)
                   </label>
                   <input
                     type="number"
-                    min={1}
-                    max={EVENT_CONFIG.maxCapacity}
+                    min={0}
                     required
                     value={newDorsalInput}
                     onChange={(e) => setNewDorsalInput(e.target.value)}

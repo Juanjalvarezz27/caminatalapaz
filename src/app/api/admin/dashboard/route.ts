@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { EVENT_CONFIG } from "@/config/event";
 import { getAdminSession } from "@/lib/auth";
+import { getLiveBcvRate } from "@/lib/bcv";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -70,13 +71,18 @@ export async function GET() {
       }
     }
 
+    const liveBcv = await getLiveBcvRate(
+      settings ? Number(settings.bcvRate) : null,
+      settings?.bcvRateDate ?? null,
+    );
+
     const activeTotal = approved + pending;
 
     return NextResponse.json({
       summary: {
-        maxCapacity: EVENT_CONFIG.maxCapacity,
+        maxCapacity: null,
         activeTotal,
-        remainingSpots: Math.max(0, EVENT_CONFIG.maxCapacity - activeTotal),
+        remainingSpots: null,
         approved,
         pending,
         rejected,
@@ -102,13 +108,13 @@ export async function GET() {
       settings: settings
         ? {
             ...settings,
-            bcvRate: Number(settings.bcvRate),
-            bcvRateDate: settings.bcvRateDate.toISOString().slice(0, 10),
+            bcvRate: liveBcv.rate,
+            bcvRateDate: liveBcv.dateIso.slice(0, 10),
           }
         : {
             id: 1,
-            bcvRate: 50,
-            bcvRateDate: new Date().toISOString().slice(0, 10),
+            bcvRate: liveBcv.rate,
+            bcvRateDate: liveBcv.dateIso.slice(0, 10),
             paymentBank: EVENT_CONFIG.defaultPaymentInfo.bank,
             paymentPhone: EVENT_CONFIG.defaultPaymentInfo.phone,
             paymentIdNumber: EVENT_CONFIG.defaultPaymentInfo.idNumber,

@@ -10,10 +10,42 @@ const poppins = Poppins({
   display: "swap",
 });
 
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: `${EVENT_CONFIG.name} | Inscripciones Oficiales`,
   description:
     "Competencia atlética de calle 10K en el Municipio Trujillo, Domingo 31 de enero de 2027. Salida 7:00 a. m. desde Tres Esquinas. Organiza la Alcaldía del Municipio Trujillo.",
+  icons: {
+    icon: "/Logo.jpeg",
+    shortcut: "/Logo.jpeg",
+    apple: "/Logo.jpeg",
+  },
+  openGraph: {
+    title: `${EVENT_CONFIG.name} | Inscripciones Oficiales`,
+    description:
+      "Domingo 31 de enero de 2027 · Salida 7:00 a. m. desde Tres Esquinas. Inscripciones abiertas en línea.",
+    locale: "es_VE",
+    type: "website",
+    images: [
+      {
+        url: "/Logo.jpeg",
+        alt: EVENT_CONFIG.name,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: `${EVENT_CONFIG.name} | Inscripciones Oficiales`,
+    description:
+      "Domingo 31 de enero de 2027 · Salida 7:00 a. m. desde Tres Esquinas.",
+    images: ["/Logo.jpeg"],
+  },
 };
 
 export const viewport: Viewport = {

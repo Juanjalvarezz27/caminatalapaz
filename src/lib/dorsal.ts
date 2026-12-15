@@ -1,10 +1,9 @@
-import { EVENT_CONFIG } from "@/config/event";
 import type { Prisma } from "@/generated/prisma/client";
 
-// Busca el menor número de dorsal disponible entre 1 y 500 dentro de una transacción.
+// Busca el menor número de dorsal disponible desde 0 (000) en adelante dentro de una transacción.
 export async function findLowestFreeDorsal(
   tx: Prisma.TransactionClient,
-): Promise<number | null> {
+): Promise<number> {
   const assigned = await tx.registration.findMany({
     where: { dorsal: { not: null } },
     select: { dorsal: true },
@@ -18,11 +17,9 @@ export async function findLowestFreeDorsal(
     }
   }
 
-  for (let num = 1; num <= EVENT_CONFIG.maxCapacity; num += 1) {
+  for (let num = 0; ; num += 1) {
     if (!used.has(num)) {
       return num;
     }
   }
-
-  return null;
 }

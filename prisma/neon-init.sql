@@ -164,7 +164,7 @@ ALTER TABLE "DeliveryLog" ADD CONSTRAINT "DeliveryLog_registrationId_fkey" FOREI
 ALTER TABLE "DeliveryLog" ADD CONSTRAINT "DeliveryLog_adminUserId_fkey" FOREIGN KEY ("adminUserId") REFERENCES "AdminUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 
--- Garantiza en base de datos que los dorsales estén siempre entre 001 y 500
+-- Garantiza en base de datos que los dorsales sean enteros desde 000 en adelante sin límite superior
 ALTER TABLE "Registration"
   ADD CONSTRAINT "Registration_dorsal_range_check"
-  CHECK ("dorsal" IS NULL OR ("dorsal" >= 1 AND "dorsal" <= 500));
+  CHECK ("dorsal" IS NULL OR "dorsal" >= 0);

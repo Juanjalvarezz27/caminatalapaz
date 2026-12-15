@@ -8,13 +8,12 @@ import {
   normalizeDocumentId,
   resolveCategory,
 } from "@/lib/domain";
-import { findLowestFreeDorsal } from "@/lib/dorsal";
 import { prisma } from "@/lib/prisma";
 
 const patchSchema = z.object({
-  action: z.enum(["approve", "reject", "cancel", "update", "assign_dorsal"]),
+  action: z.enum(["cancel", "update", "assign_dorsal"]),
   rejectionReason: z.string().trim().max(250).optional(),
-  dorsal: z.number().int().min(1).max(EVENT_CONFIG.maxCapacity).optional(),
+  dorsal: z.number().int().min(0).optional(),
   fullName: z.string().trim().min(3).max(120).optional(),
   documentId: z.string().trim().min(5).max(24).optional(),
   birthDate: z
@@ -68,37 +67,6 @@ export async function PATCH(
           throw new Error("NOT_FOUND");
         }
 
-        if (payload.action === "approve") {
-          let dorsal = current.dorsal;
-          if (dorsal == null) {
-            dorsal = await findLowestFreeDorsal(tx);
-            if (dorsal == null) {
-              throw new Error("NO_DORSALS_LEFT");
-            }
-          }
-          return tx.registration.update({
-            where: { id },
-            data: {
-              status: "APPROVED",
-              rejectionReason: null,
-              dorsal,
-            },
-          });
-        }
-
-        if (payload.action === "reject") {
-          return tx.registration.update({
-            where: { id },
-            data: {
-              status: "REJECTED",
-              rejectionReason: payload.rejectionReason || "Comprobante rechazado",
-              dorsal: null,
-              deliveredAt: null,
-              deliveredById: null,
-            },
-          });
-        }
-
         if (payload.action === "cancel") {
           return tx.registration.update({
             where: { id },
@@ -115,7 +83,7 @@ export async function PATCH(
           if (payload.dorsal == null) {
             throw new Error("DORSAL_REQUIRED");
           }
-          if (current.status !== "APPROVED") {
+          if (current.status === "CANCELLED" || current.status === "REJECTED") {
             throw new Error("MUST_BE_APPROVED");
           }
           const conflict = await tx.registration.findUnique({
@@ -176,9 +144,8 @@ export async function PATCH(
     if (error instanceof Error) {
       const map: Record<string, { msg: string; status: number }> = {
         NOT_FOUND: { msg: "Inscripción no encontrada.", status: 404 },
-        NO_DORSALS_LEFT: { msg: "No quedan dorsales disponibles (001–500).", status: 409 },
-        DORSAL_REQUIRED: { msg: "Indica un número de dorsal entre 1 y 500.", status: 400 },
-        MUST_BE_APPROVED: { msg: "Solo se puede asignar dorsal a inscripciones aprobadas.", status: 400 },
+        DORSAL_REQUIRED: { msg: "Indica un número de dorsal válido (000 en adelante).", status: 400 },
+        MUST_BE_APPROVED: { msg: "No se puede asignar dorsal a una inscripción anulada.", status: 400 },
         DORSAL_TAKEN: { msg: "Ese número de dorsal ya está asignado a otro atleta.", status: 409 },
         UNDERAGE: { msg: `La edad mínima al 31/01/2027 es de ${EVENT_CONFIG.minAge} años.`, status: 400 },
       };

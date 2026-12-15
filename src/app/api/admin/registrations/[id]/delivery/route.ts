@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth";
+import { findLowestFreeDorsal } from "@/lib/dorsal";
 import { prisma } from "@/lib/prisma";
 
 const deliverySchema = z.object({
@@ -40,11 +41,8 @@ export async function POST(
       }
 
       if (parsed.data.action === "deliver") {
-        if (reg.status !== "APPROVED" && !reg.isCourtesy) {
+        if (reg.status === "CANCELLED" || reg.status === "REJECTED") {
           throw new Error("NOT_APPROVED");
-        }
-        if (reg.dorsal == null) {
-          throw new Error("NO_DORSAL");
         }
         if (reg.deliveredAt) {
           return {
@@ -54,10 +52,13 @@ export async function POST(
           };
         }
 
+        const assignedDorsal = reg.dorsal ?? (await findLowestFreeDorsal(tx));
         const now = new Date();
         await tx.registration.update({
           where: { id },
           data: {
+            status: "APPROVED",
+            dorsal: assignedDorsal,
             deliveredAt: now,
             deliveredById: session.sub,
           },

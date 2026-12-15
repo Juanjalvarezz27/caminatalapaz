@@ -74,9 +74,9 @@ export interface AdminUserItem {
 
 export interface DashboardData {
   summary: {
-    maxCapacity: number;
+    maxCapacity: number | null;
     activeTotal: number;
-    remainingSpots: number;
+    remainingSpots: number | null;
     approved: number;
     pending: number;
     rejected: number;
@@ -110,9 +110,9 @@ export const CATEGORY_LABEL: Record<AdminRegistration["category"], string> = {
 };
 
 export const STATUS_LABEL: Record<AdminRegistration["status"], string> = {
-  PENDING: "Pendiente",
-  APPROVED: "Aprobado",
-  REJECTED: "Rechazado",
+  PENDING: "Inscrito",
+  APPROVED: "Inscrito",
+  REJECTED: "Anulado",
   CANCELLED: "Anulado",
 };
 

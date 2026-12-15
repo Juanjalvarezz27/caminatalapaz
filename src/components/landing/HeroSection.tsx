@@ -90,7 +90,7 @@ export function HeroSection() {
 
       <div className="animate-hero-in relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="flex flex-col items-start lg:col-span-7">
+          <div className="order-2 flex flex-col items-start lg:order-1 lg:col-span-7">
             <h1 className="text-3xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[56px]">
               {EVENT_CONFIG.name}
             </h1>
@@ -116,8 +116,8 @@ export function HeroSection() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center lg:col-span-5 lg:items-end">
-            <div className="animate-logo-float relative w-full max-w-[300px] sm:max-w-[370px] lg:max-w-[400px]">
+          <div className="order-1 flex flex-col items-center lg:order-2 lg:col-span-5 lg:items-end">
+            <div className="animate-logo-float relative w-full max-w-[230px] sm:max-w-[320px] lg:max-w-[400px]">
               {/* Halo luminoso y aro cinético giratorio */}
               <div
                 className="absolute -inset-4 rounded-full bg-gradient-to-tr from-[#F26A1B]/35 via-[#1FB5D6]/30 to-[#F5A623]/20 blur-xl"
@@ -150,7 +150,7 @@ export function HeroSection() {
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1FB5D6] sm:text-xs">
               Domingo 31 ene 2027
             </p>
-            <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+            <p className="mt-1 text-lg font-extrabold text-white sm:text-2xl">
               Salida {EVENT_CONFIG.startTimeDisplay}
             </p>
           </div>

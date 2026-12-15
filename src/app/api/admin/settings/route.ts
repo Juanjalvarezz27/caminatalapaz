@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { EVENT_CONFIG } from "@/config/event";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const settingsSchema = z.object({
-  bcvRate: z.number().positive(),
-  bcvRateDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  paymentBank: z.string().trim().min(2).max(120),
-  paymentPhone: z.string().trim().min(5).max(40),
-  paymentIdNumber: z.string().trim().min(4).max(40),
-  registrationsOpen: z.boolean(),
+  bcvRate: z.number().positive().optional(),
+  bcvRateDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  paymentBank: z.string().trim().min(2).max(120).optional(),
+  paymentPhone: z.string().trim().min(5).max(40).optional(),
+  paymentIdNumber: z.string().trim().min(4).max(40).optional(),
+  registrationsOpen: z.boolean().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -34,24 +35,34 @@ export async function PATCH(request: Request) {
   }
 
   try {
+    const updateData: Record<string, unknown> = {};
+    if (parsed.data.bcvRate !== undefined) updateData.bcvRate = parsed.data.bcvRate;
+    if (parsed.data.bcvRateDate !== undefined) {
+      updateData.bcvRateDate = new Date(`${parsed.data.bcvRateDate}T12:00:00Z`);
+    }
+    if (parsed.data.paymentBank !== undefined) updateData.paymentBank = parsed.data.paymentBank;
+    if (parsed.data.paymentPhone !== undefined) updateData.paymentPhone = parsed.data.paymentPhone;
+    if (parsed.data.paymentIdNumber !== undefined) {
+      updateData.paymentIdNumber = parsed.data.paymentIdNumber;
+    }
+    if (parsed.data.registrationsOpen !== undefined) {
+      updateData.registrationsOpen = parsed.data.registrationsOpen;
+    }
+
     const updated = await prisma.eventSettings.upsert({
       where: { id: 1 },
-      update: {
-        bcvRate: parsed.data.bcvRate,
-        bcvRateDate: new Date(`${parsed.data.bcvRateDate}T12:00:00Z`),
-        paymentBank: parsed.data.paymentBank,
-        paymentPhone: parsed.data.paymentPhone,
-        paymentIdNumber: parsed.data.paymentIdNumber,
-        registrationsOpen: parsed.data.registrationsOpen,
-      },
+      update: updateData,
       create: {
         id: 1,
-        bcvRate: parsed.data.bcvRate,
-        bcvRateDate: new Date(`${parsed.data.bcvRateDate}T12:00:00Z`),
-        paymentBank: parsed.data.paymentBank,
-        paymentPhone: parsed.data.paymentPhone,
-        paymentIdNumber: parsed.data.paymentIdNumber,
-        registrationsOpen: parsed.data.registrationsOpen,
+        bcvRate: parsed.data.bcvRate ?? 50,
+        bcvRateDate: parsed.data.bcvRateDate
+          ? new Date(`${parsed.data.bcvRateDate}T12:00:00Z`)
+          : new Date(),
+        paymentBank: parsed.data.paymentBank ?? EVENT_CONFIG.defaultPaymentInfo.bank,
+        paymentPhone: parsed.data.paymentPhone ?? EVENT_CONFIG.defaultPaymentInfo.phone,
+        paymentIdNumber:
+          parsed.data.paymentIdNumber ?? EVENT_CONFIG.defaultPaymentInfo.idNumber,
+        registrationsOpen: parsed.data.registrationsOpen ?? true,
       },
     });
 

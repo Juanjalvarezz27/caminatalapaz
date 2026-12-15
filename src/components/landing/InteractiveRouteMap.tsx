@@ -271,7 +271,7 @@ export function InteractiveRouteMap() {
       >
         {/* Columna Izquierda: Mapa GPS Nocturno + Panel Calle Activa + Slider */}
         <div className="flex flex-col lg:col-span-7">
-          <div className="flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.025] p-6">
+          <div className="flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-6">
             {/* Zona 1: Header compacto con controles h-8 */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
@@ -310,7 +310,7 @@ export function InteractiveRouteMap() {
             </div>
 
             {/* Zona 2: Canvas del Mapa GPS Nocturno (solo trazado y nodos) */}
-                <div className="relative mt-4 flex h-[175px] items-center overflow-hidden rounded-xl border border-white/[0.06] bg-[#060b1e]/80 px-4">
+                <div className="relative mt-4 flex h-[125px] items-center overflow-hidden rounded-xl border border-white/[0.06] bg-[#060b1e]/80 px-2 sm:h-[175px] sm:px-4">
                   {/* Dot matrix sutil difuminado hacia los bordes */}
                   <div
                     className="pointer-events-none absolute inset-0"
@@ -338,7 +338,7 @@ export function InteractiveRouteMap() {
                   />
 
                   <svg
-                    viewBox="0 0 680 165"
+                    viewBox="14 20 652 128"
                     className="relative h-full w-full"
                     role="img"
                     aria-label="Mapa urbano interactivo del recorrido 10K"
@@ -568,7 +568,7 @@ export function InteractiveRouteMap() {
 
         {/* Columna Derecha: PUNTOS DE HIDRATACIÓN (pulido de estado activo al 100% de ancho) */}
         <div className="flex flex-col lg:col-span-5">
-          <div className="flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.025] p-6">
+          <div className="flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/75">
                 Puntos de hidratación

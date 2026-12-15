@@ -1,33 +1,42 @@
 import { NextResponse } from "next/server";
 import { EVENT_CONFIG } from "@/config/event";
+import { getLiveBcvRate } from "@/lib/bcv";
 import { prisma } from "@/lib/prisma";
+
+function resolvePaymentField(dbValue: string | null | undefined, fallback: string): string {
+  if (!dbValue || dbValue.trim().startsWith("[PENDIENTE")) {
+    return fallback;
+  }
+  return dbValue;
+}
 
 export async function GET() {
   try {
-    const [settings, activeCount] = await Promise.all([
-      prisma.eventSettings.findUnique({ where: { id: 1 } }),
-      prisma.registration.count({
-        where: { status: { in: ["PENDING", "APPROVED"] } },
-      }),
-    ]);
-
-    const bcvRate = settings ? Number(settings.bcvRate) : 50;
-    const remainingSpots = Math.max(0, EVENT_CONFIG.maxCapacity - activeCount);
+    const settings = await prisma.eventSettings.findUnique({ where: { id: 1 } });
+    const liveBcv = await getLiveBcvRate(
+      settings ? Number(settings.bcvRate) : null,
+      settings?.bcvRateDate ?? null,
+    );
 
     return NextResponse.json({
-      bcvRate,
-      bcvRateDate: settings
-        ? settings.bcvRateDate.toISOString()
-        : new Date().toISOString(),
-      paymentBank:
-        settings?.paymentBank ?? EVENT_CONFIG.defaultPaymentInfo.bank,
-      paymentPhone:
-        settings?.paymentPhone ?? EVENT_CONFIG.defaultPaymentInfo.phone,
-      paymentIdNumber:
-        settings?.paymentIdNumber ?? EVENT_CONFIG.defaultPaymentInfo.idNumber,
+      bcvRate: liveBcv.rate,
+      bcvRateDate: liveBcv.dateIso,
+      bcvSource: liveBcv.source,
+      paymentBank: resolvePaymentField(
+        settings?.paymentBank,
+        EVENT_CONFIG.defaultPaymentInfo.bank,
+      ),
+      paymentPhone: resolvePaymentField(
+        settings?.paymentPhone,
+        EVENT_CONFIG.defaultPaymentInfo.phone,
+      ),
+      paymentIdNumber: resolvePaymentField(
+        settings?.paymentIdNumber,
+        EVENT_CONFIG.defaultPaymentInfo.idNumber,
+      ),
       registrationsOpen: settings ? settings.registrationsOpen : true,
-      remainingSpots,
-      maxCapacity: EVENT_CONFIG.maxCapacity,
+      remainingSpots: null,
+      maxCapacity: null,
       entryFeeUsd: EVENT_CONFIG.entryFeeUsd,
     });
   } catch (error) {

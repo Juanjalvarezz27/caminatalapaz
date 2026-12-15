@@ -48,8 +48,9 @@ export async function GET() {
       "Teléfono representante",
       "Cortesía",
       "Referencia pago",
+      "Fecha pago",
       "Monto Bs",
-      "Estado pago",
+      "Estado inscripción",
       "Kit entregado",
       "Entregado por",
     ];
@@ -79,8 +80,9 @@ export async function GET() {
           r.guardianPhone ?? "",
           r.isCourtesy ? r.courtesyCode?.code ?? "SÍ" : "NO",
           r.paymentRef ?? "",
+          r.paymentDate ? r.paymentDate.toISOString().slice(0, 10) : "",
           r.amountVes != null ? Number(r.amountVes).toFixed(2) : "",
-          r.status,
+          r.status === "CANCELLED" || r.status === "REJECTED" ? "Anulado" : "Inscrito",
           r.deliveredAt ? r.deliveredAt.toISOString() : "NO",
           r.deliveredBy?.name ?? "",
         ]

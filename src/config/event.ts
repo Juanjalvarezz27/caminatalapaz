@@ -8,7 +8,7 @@ export const EVENT_CONFIG = {
   // Fecha oficial de salida en hora de Venezuela (UTC-4) para cuenta regresiva y cálculo de edad.
   eventDateIso: "2027-01-31T07:00:00-04:00",
   eventDateOnly: "2027-01-31",
-  maxCapacity: 500,
+  maxCapacity: null as number | null,
   minAge: 15,
   seniorMinAge: 51,
   entryFeeUsd: 2,

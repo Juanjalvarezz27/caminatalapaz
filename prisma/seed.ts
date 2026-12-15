@@ -19,7 +19,7 @@ async function main() {
   });
 
   const adminUsername = process.env.SEED_ADMIN_USERNAME ?? "admin";
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Trujillo10K#2027";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Trujillo2026";
   const adminName = process.env.SEED_ADMIN_NAME ?? "Comité Organizador";
 
   const existingAdmin = await prisma.adminUser.findUnique({
