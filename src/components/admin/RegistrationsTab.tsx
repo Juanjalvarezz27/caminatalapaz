@@ -31,7 +31,7 @@ function buildWhatsAppUrl(reg: AdminRegistration): string {
   const msg =
     reg.status === "CANCELLED" || reg.status === "REJECTED"
       ? `Hola ${reg.fullName}, te escribimos del comité de la Carrera 10K Trujillo respecto a tu inscripción (${reg.code}).`
-      : `Hola ${reg.fullName}, estás inscrito en la Carrera 10K Trujillo (${reg.code}). Tu número de dorsal es ${formatDorsal(reg.dorsal)}. Entrega del kit el domingo 31/01/2027 de 6:00 a 7:00 a. m. en la salida.`;
+      : `Hola ${reg.fullName}, estás inscrito en la Carrera 10K Trujillo (${reg.code}). Tu número de dorsal es ${formatDorsal(reg.dorsal)}. Entrega del kit el sábado 30/01/2027 a las 5:00 p. m. en el Hotel Country del Municipio Trujillo.`;
 
   return `https://wa.me/${international}?text=${encodeURIComponent(msg)}`;
 }

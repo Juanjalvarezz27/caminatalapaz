@@ -186,7 +186,9 @@ export function AwardsAndKit() {
 
           <p className="mt-5 text-center text-sm font-medium text-[#14235C]/75">
             Cada premio incluye trofeo y obsequios de patrocinadores. Todos los
-            que crucen la meta reciben medalla de participación.
+            que crucen la meta reciben medalla de participación. Al final de la
+            premiación habrá premios sorpresa mediante rifas para los corredores
+            que no logren podio y crucen la meta.
           </p>
         </div>
       </section>
@@ -246,8 +248,9 @@ export function AwardsAndKit() {
               </Suspense>
 
               <p className="mt-4 text-sm font-medium text-white/90 sm:text-base">
-                Incluye etapa de preventa. Entrega del kit el día del evento, de
-                6:00 a 7:00 a. m., en la salida.
+                Incluye etapa de preventa. Entrega del kit el sábado 30 de enero
+                de 2027, a las 5:00 p. m., en el Hotel Country del Municipio
+                Trujillo.
               </p>
 
               <div className="mt-7">

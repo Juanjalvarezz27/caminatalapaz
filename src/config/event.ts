@@ -31,7 +31,7 @@ export const EVENT_CONFIG = {
     healthAndWaiver:
       "Declaro bajo fe de juramento que me encuentro en óptimas condiciones físicas y de salud para participar en la Carrera 10K Trujillo de Nuestra Señora de la Paz, asumiendo cualquier riesgo inherente a la competencia y eximiendo de responsabilidad a la Alcaldía del Municipio Trujillo y al comité organizador.",
     rules:
-      "Acepto cumplir íntegramente el reglamento oficial de la Carrera 10K Trujillo, las indicaciones de los jueces federados, Policía Municipal y Tránsito Terrestre.",
+      "Acepto cumplir íntegramente el reglamento oficial de la Carrera 10K Trujillo, las indicaciones de los jueces federados, Cuerpo de Policía del Estado Trujillo (CPET), Policía Nacional Bolivariana (PNB) y Tránsito Terrestre.",
     dataAndImage:
       "Autorizo el tratamiento de mis datos personales para la gestión de inscripción, cronometraje y premiación, así como el uso de fotografías y videos captados durante el evento con fines informativos y promocionales.",
   },
@@ -82,13 +82,13 @@ export const EVENT_CONFIG = {
     { category: "Adultos Mayores (51+)", first: "$300", second: "$100", third: "$50" },
   ],
   schedule: [
+    { time: "Sáb. 30 · 5:00 p. m.", activity: "Entrega del kit en el Hotel Country del Municipio Trujillo" },
     { time: "5:30 a. m.", activity: "Apertura de zona de concentración y guardarropa" },
-    { time: "6:00 a. m.", activity: "Entrega del kit" },
     { time: "6:45 a. m.", activity: "Llamado a la salida, himnos y palabras de apertura" },
     { time: "7:00 a. m.", activity: "Salida 10K" },
     { time: "7:30 a. m.", activity: "Llegada estimada de los primeros corredores" },
     { time: "9:00 a. m.", activity: "Bailoterapia y grupos musicales" },
-    { time: "9:30 a. m.", activity: "Premiación y obsequios de patrocinantes" },
+    { time: "9:30 a. m.", activity: "Premiación, rifas sorpresa y obsequios de patrocinantes" },
     { time: "10:00 a. m.", activity: "Cierre y reapertura de vías" },
   ],
   sponsorshipTiers: [

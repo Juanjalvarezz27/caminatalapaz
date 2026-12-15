@@ -213,7 +213,7 @@ const LOGISTICS = [
   {
     title: "Control Vial",
     description:
-      "Cierre vial coordinado con Policía Municipal y Tránsito Terrestre.",
+      "Cierre vial coordinado con el Cuerpo de Policía del Estado Trujillo (CPET), Policía Nacional Bolivariana (PNB) y Tránsito Terrestre.",
     icon: ShieldCheck,
     iconColor: "text-[#1FB5D6]",
   },
