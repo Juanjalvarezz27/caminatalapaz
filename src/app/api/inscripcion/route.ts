@@ -210,7 +210,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Ese número de referencia de Pago Móvil ya fue registrado por otro participante.",
+              "Ese número de referencia ya fue registrado por otro participante.",
           },
           { status: 409 },
         );

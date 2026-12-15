@@ -12,6 +12,8 @@ interface PublicEventConfig {
   bcvRate: number;
   bcvRateDate: string;
   paymentBank: string;
+  paymentAccountHolder?: string;
+  paymentAccountNumber?: string;
   paymentPhone: string;
   paymentIdNumber: string;
   registrationsOpen: boolean;
@@ -80,6 +82,7 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
   const [receiptKey, setReceiptKey] = useState("");
   const [receiptMime, setReceiptMime] = useState("");
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const [acceptedHealth, setAcceptedHealth] = useState(false);
   const [acceptedRules, setAcceptedRules] = useState(false);
@@ -241,7 +244,7 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
     setFormError(null);
 
     if (paymentRef.trim().length < 4) {
-      setFormError("Ingresa el número de referencia del Pago Móvil.");
+      setFormError("Ingresa el número de referencia de la transferencia.");
       return;
     }
     if (!receiptUrl || !receiptKey) {
@@ -771,9 +774,9 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
                         )}
                       </div>
 
-                      <div className="mt-4 space-y-1.5 rounded-2xl bg-white/10 p-4 text-xs sm:text-sm">
+                      <div className="mt-4 space-y-2 rounded-2xl bg-white/10 p-4 text-xs sm:text-sm">
                         <p className="font-bold text-[#F5A623]">
-                          Datos de Pago Móvil
+                          Datos para transferencia bancaria
                         </p>
                         <p>
                           <span className="text-white/70">Banco:</span>{" "}
@@ -783,19 +786,59 @@ export function RegistrationFlow({ inModal = false }: { inModal?: boolean }) {
                           </strong>
                         </p>
                         <p>
-                          <span className="text-white/70">Teléfono:</span>{" "}
+                          <span className="text-white/70">Titular:</span>{" "}
                           <strong>
-                            {config?.paymentPhone ??
-                              EVENT_CONFIG.defaultPaymentInfo.phone}
+                            {config?.paymentAccountHolder ??
+                              EVENT_CONFIG.defaultPaymentInfo.accountHolder}
                           </strong>
                         </p>
-                        <p>
-                          <span className="text-white/70">Cédula / RIF:</span>{" "}
-                          <strong>
-                            {config?.paymentIdNumber ??
-                              EVENT_CONFIG.defaultPaymentInfo.idNumber}
-                          </strong>
-                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p>
+                            <span className="text-white/70">Cuenta:</span>{" "}
+                            <strong className="font-mono tracking-wide">
+                              {config?.paymentAccountNumber ??
+                                EVENT_CONFIG.defaultPaymentInfo.accountNumber}
+                            </strong>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const raw = (
+                                config?.paymentAccountNumber ??
+                                EVENT_CONFIG.defaultPaymentInfo.accountNumber
+                              ).replace(/\D/g, "");
+                              void navigator.clipboard.writeText(raw);
+                              setCopiedField("account");
+                              setTimeout(() => setCopiedField(null), 1800);
+                            }}
+                            className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-white/25"
+                          >
+                            {copiedField === "account" ? "¡Copiada!" : "Copiar cuenta"}
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p>
+                            <span className="text-white/70">RIF:</span>{" "}
+                            <strong className="font-mono">
+                              {config?.paymentIdNumber ??
+                                EVENT_CONFIG.defaultPaymentInfo.idNumber}
+                            </strong>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const rif =
+                                config?.paymentIdNumber ??
+                                EVENT_CONFIG.defaultPaymentInfo.idNumber;
+                              void navigator.clipboard.writeText(rif);
+                              setCopiedField("rif");
+                              setTimeout(() => setCopiedField(null), 1800);
+                            }}
+                            className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-white/25"
+                          >
+                            {copiedField === "rif" ? "¡Copiado!" : "Copiar RIF"}
+                          </button>
+                        </div>
                       </div>
                     </div>
 

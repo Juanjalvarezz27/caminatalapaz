@@ -18,11 +18,14 @@ export const EVENT_CONFIG = {
     whatsappDisplay: "0412-1689294",
     whatsappUrl: "https://wa.me/584121689294",
   },
-  // [PENDIENTE]: Reemplazar estos datos por los definitivos de Pago Móvil antes de abrir inscripciones.
+  // Datos bancarios oficiales para transferencia bancaria (Cuenta Corriente Amiga).
   defaultPaymentInfo: {
-    bank: "[PENDIENTE: Nombre del banco]",
-    phone: "[PENDIENTE: Teléfono Pago Móvil]",
-    idNumber: "[PENDIENTE: Cédula o RIF]",
+    bank: "Bancamiga (Cuenta Corriente)",
+    accountHolder:
+      "Instituto Autónomo Municipal de Deportes, Alcaldía de Trujillo",
+    accountNumber: "0172-0502-19-5028365798",
+    phone: "0172-0502-19-5028365798",
+    idNumber: "G-200165170",
   },
   legalTexts: {
     healthAndWaiver:

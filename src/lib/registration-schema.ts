@@ -166,7 +166,7 @@ export const registrationPayloadSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["paymentRef"],
-          message: "La referencia del Pago Móvil debe contener solo números (mín. 4 dígitos).",
+          message: "La referencia de la transferencia debe contener solo números (mín. 4 dígitos).",
         });
       }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data.paymentDate)) {
